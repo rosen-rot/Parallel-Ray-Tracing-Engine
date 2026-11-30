@@ -4,7 +4,7 @@ Motor de Ray Tracing propio, escrito en Java, para comparar experimentalmente la
 secuencial con distintas estrategias de planificación paralela (estática, dinámica y work stealing).
 Proyecto universitario de Computación Paralela y Distribuida.
 
-> Estado: Fase 0 (entorno). El motor de render aún no está implementado.
+> Estado: Fase 1. Motor secuencial funcional; las estrategias paralelas están en desarrollo.
 
 ## Requisitos
 
@@ -20,12 +20,19 @@ mvn clean verify
 
 ## Ejecutar
 
-Por ahora solo existe la verificación de entorno:
-
 ```sh
-java -jar target/prte-0.1.0-SNAPSHOT.jar             # pool = availableProcessors
-java -jar target/prte-0.1.0-SNAPSHOT.jar --threads 4
+# Renderizar una escena (secuencial) → output/images/basic.png
+java -jar target/prte-0.1.0-SNAPSHOT.jar render --scene scenes/basic.scene
+java -jar target/prte-0.1.0-SNAPSHOT.jar render --scene scenes/basic.scene --width 1280 --height 720 --depth 3
+
+# Verificación de entorno (procesadores y prueba de pool)
+java -jar target/prte-0.1.0-SNAPSHOT.jar env --threads 4
+
+# Ayuda
+java -jar target/prte-0.1.0-SNAPSHOT.jar help
 ```
+
+El formato de las escenas (`scenes/*.scene`) está documentado en `prte.io.SceneLoader`.
 
 ## Documentación
 

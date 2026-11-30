@@ -4,7 +4,7 @@ Memoria operativa del proyecto: reglas, arquitectura vigente y estado actual.
 No es una bitácora (ver `docs/DEVLOG.md`). Mantener compacto.
 
 - Última actualización: 2026-11-30
-- Estado: Fase 0 completada → siguiente: Fase 1 (motor secuencial)
+- Estado: Fase 1 completada → siguiente: Fase 2 (planificación estática)
 
 ---
 
@@ -113,13 +113,13 @@ ARCHITECTURE si aplica → este archivo.
 
 ## 7. Estado actual
 
-**Fase:** 0 completada (2026-11-30). Siguiente: Fase 1.
+**Fase:** 1 completada (2026-11-30). Siguiente: Fase 2.
 
 - [x] Problema, dominio y estrategias definidas.
 - [x] Arquitectura preliminar (Java).
 - [x] Documentación base adaptada a Java.
-- [x] Repositorio Git (rama `main`, sin commits todavía), `pom.xml`, `.gitignore`, README.
-- [ ] Motor secuencial.
+- [x] Repositorio Git (rama `main`), `pom.xml`, `.gitignore`, README.
+- [x] Motor secuencial (difuso, Blinn-Phong, sombras, reflexiones, PNG, `.scene`).
 - [ ] Paralelización (estática, dinámica).
 - [ ] Benchmark.
 - [ ] Validación y presentación.
@@ -128,12 +128,12 @@ ARCHITECTURE si aplica → este archivo.
 `%USERPROFILE%\tools\apache-maven-3.9.16` (PATH de usuario, D-017); Git 2.52; Python 3.12.
 CPU i7-13620H híbrida (6 P + 4 E, 16 hilos lógicos).
 
-**Próximo objetivo:** Fase 1. `Vec3`, `Ray`, `Camera`, `Sphere`, `Material`, `Scene`,
-`ImageBuffer`, `RayTracer.renderTile`, `SequentialScheduler`, PNG y `IntersectionTest`.
+**Próximo objetivo:** Fase 2. `StaticScheduler` (pool fijo, reparto previo de tiles),
+opción `--strategy`/`--threads` en `render`, `ParallelConsistencyTest` y `SchedulerCoverageTest`.
 
-**Último estado validado (2026-11-30):** `mvn clean verify` → BUILD SUCCESS, 5/5 tests, sin
-advertencias de `-Xlint:all`. `java -jar target/prte-0.1.0-SNAPSHOT.jar [--threads N]` ejecuta la
-verificación de entorno (`prte.app.EnvironmentCheck`). Aún no hay motor de render.
+**Último estado validado (2026-11-30):** `mvn clean verify` → BUILD SUCCESS, 36/36 tests, sin
+advertencias. `java -jar target/prte-0.1.0-SNAPSHOT.jar render --scene scenes/basic.scene`
+genera `output/images/basic.png`, revisada visualmente (sombras y reflejos correctos).
 
 ## 8. Criterios de calidad
 

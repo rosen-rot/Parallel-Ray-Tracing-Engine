@@ -143,3 +143,33 @@ Estados: `Vigente` · `Reemplazada` · `Propuesta` (a validar durante la impleme
   `java.awt.headless=true`. Compilación con `-Xlint:all`.
 - **Motivo:** el proyecto no se publica como librería, así que no necesita un dominio inverso.
   Fijar versiones de plugins hace el build reproducible desde un entorno limpio.
+
+### D-019 — Modelo de sombreado y formato de escena
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:**
+  - Sombreado Whitted simplificado: ambiente + Lambert + Blinn-Phong por luz puntual (sin
+    atenuación) + sombras duras + reflexión `local·(1−r) + r·reflejado` hasta `maxDepth`.
+  - Se agrega `Light` a `core` (no estaba en la lista original de clases).
+  - Buffer `float` RGB lineal; la gamma 2.2 y el recorte solo al exportar.
+  - Formato `.scene` posicional, con errores que indican archivo y línea. `background` y
+    `ambient` son opcionales con valor negro; `camera` es obligatoria.
+  - Un píxel = un rayo primario por su centro (sin antialiasing; no hay RNG por ahora).
+  - Valores por defecto de la CLI: 640×480, profundidad 5, tile 16.
+- **Motivo:** cubre el alcance obligatorio (difuso, sombras, reflexiones, materiales) con el
+  mínimo de complejidad. La profundidad de reflexión es la palanca principal para crear
+  diferencias de costo entre regiones en las escenas desbalanceadas.
+
+### D-020 — `RenderScheduler` y `TileGrid` adelantados a la Fase 1
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:** la interfaz `RenderScheduler`, `RenderResult`, `TileGrid` y `SequentialScheduler`
+  se implementan en la Fase 1, no en la 2.
+- **Motivo:** el render secuencial pasa desde el inicio por la misma ruta (tiles + planificador)
+  que usarán las estrategias paralelas. Así la referencia T_s no tiene un camino de código distinto
+  al de los planificadores paralelos.
+
+### D-021 — Fin de línea LF y salida de consola en ASCII
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:** `.gitattributes` con `* text=auto eol=lf`. Los mensajes de consola (stdout/stderr)
+  se escriben sin tildes; los comentarios y la documentación sí las conservan.
+- **Motivo:** la consola de Windows mostró los caracteres acentuados corruptos. LF evita
+  diferencias de fin de línea en el repositorio.

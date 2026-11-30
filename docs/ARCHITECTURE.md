@@ -43,17 +43,18 @@ PRTE/
 ├── src/
 │   ├── main/java/prte/
 │   │   ├── app/        Main.java · CliOptions.java · EnvironmentCheck.java (diagnóstico, Fase 0)
-│   │   ├── core/       Vec3 · Ray · Camera · Material · Sphere · HitRecord · Scene · ImageBuffer
+│   │   ├── core/       Vec3 · Ray · Camera · Material · Sphere · Light · HitRecord · Scene · ImageBuffer
 │   │   ├── io/         SceneLoader · PngWriter
 │   │   ├── renderer/   RayTracer · Tile · TileGrid · RenderStats
-│   │   ├── scheduler/  RenderScheduler · SequentialScheduler · StaticScheduler
+│   │   ├── scheduler/  RenderScheduler · RenderResult · SequentialScheduler · StaticScheduler
 │   │   │               DynamicScheduler · ForkJoinScheduler (ext.) · GuidedScheduler (opc.)
 │   │   └── benchmark/  BenchmarkRunner · Statistics · WorkerStats · CsvExporter
 │   └── test/java/prte/
-│       ├── app/EnvironmentCheckTest.java
-│       ├── core/IntersectionTest.java
-│       ├── renderer/RenderingTest.java
-│       └── scheduler/ParallelConsistencyTest.java · SchedulerCoverageTest.java
+│       ├── app/        EnvironmentCheckTest · CliOptionsTest
+│       ├── core/       Vec3Test · IntersectionTest
+│       ├── io/         SceneLoaderTest · PngWriterTest
+│       ├── renderer/   RenderingTest
+│       └── scheduler/  ParallelConsistencyTest · SchedulerCoverageTest   (Fase 2)
 ├── scenes/      basic.scene · balanced.scene · unbalanced.scene · stress.scene
 ├── output/      images/ · benchmarks/   (generados, ignorados por Git)
 └── scripts/     run_benchmarks.py
@@ -62,9 +63,11 @@ PRTE/
 Paquete raíz `prte`; coordenadas Maven `prte:prte` (D-018). No crear clases fuera de esta lista
 sin justificarlo.
 
-**Estado de implementación (2026-11-30):** solo existen `app/Main`, `app/EnvironmentCheck` y
-`EnvironmentCheckTest`. `EnvironmentCheck` usa `ExecutorService`, lo cual está permitido en `app`;
-la restricción de concurrencia aplica a `core` y `renderer`.
+**Estado de implementación (2026-11-30, Fase 1):** implementados `app` (Main, CliOptions,
+EnvironmentCheck), `core` completo, `io` completo, `renderer` completo, y en `scheduler` la
+interfaz `RenderScheduler`, `RenderResult` y `SequentialScheduler`. Pendiente: Static, Dynamic,
+ForkJoin y Guided, además del paquete `benchmark`. `EnvironmentCheck` usa `ExecutorService`, lo
+cual está permitido en `app`; la restricción de concurrencia aplica a `core` y `renderer`.
 
 **Build (`pom.xml`):** `maven.compiler.release=21`, `-Xlint:all`; JUnit 5.11.4 (BOM); Surefire
 3.5.2 con `-ea` y `java.awt.headless=true`; JAR ejecutable con `Main-Class: prte.app.Main`.
@@ -81,26 +84,42 @@ Versiones de plugins fijadas explícitamente.
 | `benchmark` | Repeticiones, calentamiento, estadísticas, métricas por worker, CSV |
 | `app` | Parseo de argumentos y orquestación |
 
-## 4. Contratos principales (diseño, sujeto a ajuste en la implementación)
+## 4. Contratos principales (implementados en la Fase 1)
 
 ```java
-// renderer — sin concurrencia
-final class RayTracer {
-    RayTracer(Scene scene, RenderSettings settings);
-    void renderTile(Tile tile, ImageBuffer out, RenderStats stats); // escribe solo píxeles del tile
+// renderer — sin concurrencia; inmutable y compartible entre hilos
+public final class RayTracer {
+    public RayTracer(Scene scene, int maxDepth);
+    public void renderTile(Tile tile, ImageBuffer out, RenderStats stats); // escribe solo píxeles del tile
+    public Vec3 trace(Ray ray, RenderStats stats);                        // usado en tests
 }
 
 // scheduler
-interface RenderScheduler extends AutoCloseable {
+public interface RenderScheduler extends AutoCloseable {
     String name();
+    int threads();
     RenderResult render(RayTracer tracer, TileGrid grid, ImageBuffer out);
-    // RenderResult: tiempo de render + List<WorkerStats>
-    void close(); // libera el pool
+    default void close() {}  // las estrategias con pool lo liberan aquí
 }
+public record RenderResult(String strategy, int threads, long renderNanos, List<RenderStats> workerStats);
 ```
 
-- `Tile`: rectángulo de píxeles `[x0, x1) × [y0, y1)`. Los tiles de un `TileGrid` son disjuntos y
-  cubren toda la imagen. Tamaño por defecto propuesto: 16×16 (a validar en la Fase 2).
+**Modelo de sombreado (D-019):** ambiente + difuso Lambert + especular Blinn-Phong por cada luz
+puntual no ocluida (sombras duras) + reflexión especular recursiva:
+`color = local·(1−r) + r·trace(reflejado)` hasta `maxDepth` rebotes. Offset `1e-4` a lo largo de
+la normal contra el auto-sombreado. `StrictMath.pow` para el especular (D-014). El buffer guarda
+RGB lineal sin acotar; el recorte y la gamma 2.2 se aplican solo en `PngWriter`.
+
+**Formato `.scene`:** una directiva posicional por línea (`camera`, `background`, `ambient`,
+`material`, `sphere`, `light`); referencia completa en el Javadoc de `prte.io.SceneLoader`. Los
+errores indican archivo y línea.
+
+**CLI:** `prte env [--threads N]` · `prte render --scene F [--width --height --depth --tile --out]`
+· `prte help`. Valores por defecto: 640×480, profundidad 5, tile 16.
+
+- `Tile`: rectángulo de píxeles `[x0, x1) × [y0, y1)` con índice. Los tiles de un `TileGrid` son
+  disjuntos, cubren toda la imagen y van en orden por filas. Tamaño por defecto: 16×16 (a revisar
+  experimentalmente en la Fase 5).
 - `chunk`: número de tiles que un worker obtiene por asignación (estática cíclica, dinámica).
 - `RenderStats` / `WorkerStats`: un objeto por worker, escrito solo por ese worker (tiles, píxeles,
   rayos, tiempo ocupado y, opcionalmente, qué worker renderizó cada tile). Se agregan tras la
@@ -141,8 +160,12 @@ interface RenderScheduler extends AutoCloseable {
 
 | Test | Verifica |
 |---|---|
-| `IntersectionTest` | Intersección rayo-esfera: impacto, fallo, tangente, origen interior, `t` mínimo |
-| `RenderingTest` | Render pequeño determinista: píxeles conocidos (fondo, objeto, sombra) |
+| `Vec3Test` | Operaciones vectoriales, producto cruz, normalización, reflexión |
+| `IntersectionTest` | Rayo-esfera: impacto, fallo, tangente, origen interior, esfera detrás, rango `t`; impacto más cercano y oclusión en `Scene` |
+| `RenderingTest` | Sombreado analítico frontal, fondo, sombra (solo ambiente), espejo perfecto y `maxDepth=0`, cobertura de `TileGrid`, determinismo del render secuencial y conteo de trabajo |
+| `SceneLoaderTest` | Escena válida, valores por defecto, errores con número de línea, carga de `scenes/basic.scene` |
+| `PngWriterTest` | Recorte y gamma, PNG legible con dimensiones y colores correctos |
+| `CliOptionsTest` | Parseo de comandos, opciones y errores |
 | `ParallelConsistencyTest` | Toda estrategia × hilos {1, 2, 4, 8, 16} × chunks produce un buffer idéntico al secuencial. Se repite varias veces para exponer carreras intermitentes |
 | `SchedulerCoverageTest` | Cada tile se renderiza exactamente una vez (contador por tile) |
 

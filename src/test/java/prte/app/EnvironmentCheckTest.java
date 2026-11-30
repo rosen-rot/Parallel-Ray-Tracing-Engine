@@ -34,14 +34,4 @@ class EnvironmentCheckTest {
         assertThrows(IllegalArgumentException.class, () -> EnvironmentCheck.runProbe(0, 4));
         assertThrows(IllegalArgumentException.class, () -> EnvironmentCheck.runProbe(2, 0));
     }
-
-    @Test
-    void parseThreadsHandlesDefaultsAndErrors() {
-        assertEquals(7, Main.parseThreads(new String[] {}, 7));
-        assertEquals(3, Main.parseThreads(new String[] {"--threads", "3"}, 7));
-        assertThrows(IllegalArgumentException.class, () -> Main.parseThreads(new String[] {"--threads"}, 7));
-        assertThrows(IllegalArgumentException.class, () -> Main.parseThreads(new String[] {"--threads", "0"}, 7));
-        assertThrows(IllegalArgumentException.class, () -> Main.parseThreads(new String[] {"--threads", "x"}, 7));
-        assertThrows(IllegalArgumentException.class, () -> Main.parseThreads(new String[] {"--foo"}, 7));
-    }
 }

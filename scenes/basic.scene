@@ -1,0 +1,24 @@
+# PRTE - escena básica (pruebas funcionales y demo)
+# Formato: ver prte.io.SceneLoader
+
+#       from         at          up      fov
+camera  0 1.6 6.5    0 0.8 0     0 1 0   45
+
+background 0.55 0.70 0.95
+ambient    0.08 0.08 0.08
+
+#        nombre   color (r g b)      kd   ks   shin  refl
+material suelo    0.80 0.80 0.80     0.9  0.0  1     0.15
+material rojo     0.85 0.15 0.15     0.9  0.3  32    0.0
+material espejo   0.95 0.95 0.95     0.1  0.8  128   0.85
+material azul     0.20 0.35 0.90     0.8  0.6  64    0.25
+
+#       centro            radio  material
+sphere  0 -1000 0         1000   suelo
+sphere  -1.9 0.8 0        0.8    rojo
+sphere  0 1 -0.6          1.0    espejo
+sphere  1.6 0.6 0.4       0.6    azul
+
+#       posición     intensidad
+light   5 8 6        0.85 0.85 0.85
+light  -6 5 3        0.35 0.35 0.40

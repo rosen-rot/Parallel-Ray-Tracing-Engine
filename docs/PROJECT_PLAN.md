@@ -58,18 +58,18 @@ Cada fase debe terminar con una versión funcional y validada antes de continuar
 **Aceptación:** `mvn verify` pasa, y un programa de prueba imprime `availableProcessors()` y ejecuta
 tareas en un `ExecutorService` de tamaño configurable.
 
-### Fase 1 — Motor secuencial
-- `Vec3`, `Ray`, `Camera`, `Sphere` (intersección), `Material`, `Scene`, `HitRecord`.
+### Fase 1 — Motor secuencial ✅ (completada 2026-11-30)
+- `Vec3`, `Ray`, `Camera`, `Sphere` (intersección), `Material`, `Light`, `Scene`, `HitRecord`.
 - Iluminación difusa, sombras y reflexiones.
 - `ImageBuffer` y exportación PNG (`ImageIO`), además de un parser de `.scene`.
-- `RayTracer.renderTile(...)` y `SequentialScheduler`.
-- Tests: `IntersectionTest`, `RenderingTest`.
+- `RayTracer.renderTile(...)`, `TileGrid`, interfaz `RenderScheduler` y `SequentialScheduler`
+  (adelantados desde la Fase 2, D-020).
+- Tests: `IntersectionTest`, `RenderingTest` (y otros, ver ARCHITECTURE §7).
 
 **Aceptación:** renderizar `basic.scene` correctamente sin paralelismo, con tests de intersección
 pasando.
 
 ### Fase 2 — Planificación estática
-- Interfaz `RenderScheduler` y `TileGrid` (partición en tiles disjuntos).
 - `StaticScheduler` con hilos configurables y reparto previo de tiles.
 - Pool creado fuera del tiempo medido y cerrado correctamente (`shutdown` / `awaitTermination`).
 - `ParallelConsistencyTest`: buffer idéntico al secuencial.
