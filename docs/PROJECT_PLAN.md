@@ -94,29 +94,29 @@ suficientemente grandes.
 **Aceptación:** informe reproducible que compara todas las modalidades (metodología en
 `EXPERIMENTS.md`).
 
-### Fase 5 — Balanceo de carga y extensiones
-- Barrido de tamaños de chunk (y de tile, si se justifica).
+### Fase 5 — Balanceo de carga y extensiones ✅ (completada 2026-11-30)
+- Barrido de tamaños de chunk (E2). El tamaño de tile se mantuvo en 16×16 (no se barrió).
 - Métricas por worker (tiles, píxeles, rayos, tiempo ocupado) y factor de desbalance: implementadas en la Fase 3 (D-023).
 - Work stealing (`ForkJoinScheduler`) y guided: implementados junto con la Fase 3.
 - Identificar el overhead de planificación y los cuellos de botella.
 
-**Aceptación:** explicar experimentalmente cuándo conviene cada estrategia.
+**Aceptación:** explicar experimentalmente cuándo conviene cada estrategia → `EXPERIMENTS.md` §7.
 
-### Fase 6 — Visualización y demostración
+### Fase 6 — Visualización y demostración ✅ (completada 2026-11-30)
 - CLI con selección de escena, estrategia, hilos, chunk y resolución.
 - PNG del render y, si el tiempo lo permite, PNG del mapa de tiles coloreado por worker.
 - Tablas y gráficos generados con Python a partir de los CSV.
 - Crear `docs/PRESENTATION.md`.
 
-**Aceptación:** demo completa en menos de 5 minutos.
+**Aceptación:** demo completa en menos de 5 minutos → guion ensayado (~6 s de comandos), `PRESENTATION.md`.
 
-### Fase 7 — Validación y defensa
+### Fase 7 — Validación y defensa ✅ (completada 2026-11-30)
 - Todas las pruebas (incluidas las repeticiones de los tests de consistencia).
 - Benchmarks repetidos y limitaciones documentadas.
 - Build desde un clon limpio (`mvn clean verify`).
 - Presentación y preguntas técnicas.
 
-**Aceptación:** proyecto reproducible, documentado y defendible.
+**Aceptación:** proyecto reproducible, documentado y defendible → build y tests desde un clon limpio, consistencia repetida, resultados versionados (`docs/results/`).
 
 ## 6. Matriz de experimentación (resumen)
 
@@ -129,7 +129,7 @@ suficientemente grandes.
 | Resoluciones | 640×480, 1280×720, 1920×1080 |
 | Repeticiones | ≥ 5 medidas por configuración, tras el calentamiento |
 
-La matriz completa se ejecuta antes de la presentación. Metodología detallada en `EXPERIMENTS.md`.
+Se ejecutaron los cortes E1–E4 (no la matriz cartesiana completa); ver `EXPERIMENTS.md` §4.
 
 ## 7. Riesgos
 
@@ -140,4 +140,5 @@ La matriz completa se ejecuta antes de la presentación. Metodología detallada 
 | CPU híbrida (núcleos P/E) | Documentarla. Es una fuente legítima de desbalance para el reparto estático y se analiza, no se oculta |
 | Diferencias numéricas entre estrategias | Cálculo por píxel independiente del hilo, RNG por píxel, `StrictMath` si hay trascendentales |
 | Build dependiente de la instalación local de Maven | Fijar versiones de plugins en `pom.xml`; documentar la versión de Maven en README |
-| Extensiones que retrasan el MVP | Las extensiones solo comienzan después de la Fase 4 |
+| Extensiones que retrasan el MVP | Plan: empezar las extensiones después de la Fase 4. Real: guided y work stealing se implementaron junto con la Fase 3 porque compartían la base `PoolScheduler`, sin retrasar lo obligatorio |
+| Reducción de frecuencia del portátil bajo carga sostenida (materializado) | Investigado y documentado (D-028): pausa entre repeticiones, exclusión de series inestables, resultados declarados como rendimiento de ráfaga |

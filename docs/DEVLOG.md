@@ -4,6 +4,65 @@ Bitácora cronológica. Las entradas más recientes van primero.
 
 ---
 
+## 2026-11-30 — Fases 2 a 7 completadas
+
+Commits: `8cd163b` (Fases 2–4), `b57afbe` (Fase 5), `21e4826` (Fase 6) y el cierre de la Fase 7.
+
+**Fases 2–4 (planificadores, escenas, benchmark):**
+- `PoolScheduler` (D-022): pool con hilos pre-arrancados y un bucle de render común. Cada
+  estrategia aporta solo su `TileIterator`.
+  - `StaticScheduler`: bloques y cíclico.
+  - `DynamicScheduler`: `AtomicInteger`.
+  - `GuidedScheduler`: CAS.
+  - `ForkJoinScheduler`: work stealing.
+- `RenderResult` registra el tiempo ocupado por worker, `tileOwner` y el desbalance (D-023).
+  `TileMap` y `render --tilemap` lo visualizan.
+- Escenas `balanced`, `unbalanced` y `stress` (D-025), generadas con un script de un solo uso con
+  semillas fijas.
+- `benchmark`: `BenchmarkRunner`, `Statistics` y `CsvExporter`. Comando `bench` con `--verify`.
+  `scripts/run_benchmarks.py` lanza una JVM por configuración y genera análisis y gráficos.
+- **Incidencia:** un test de forkjoin falló porque participaron más de *p* hilos distintos. Es el
+  comportamiento de los hilos de compensación de `ForkJoinPool` (D-024): la imagen era correcta,
+  así que se ajustaron el test y el cálculo del desbalance.
+- **Observación:** la prueba preliminar sin calentamiento dio 8 hilos más lentos que 4. Con
+  calentamiento, la desviación bajó a CV ≤ 5 % (D-026).
+
+**Fase 5 (experimentos):**
+- Matriz E1 + E2 + E3: 118 configuraciones con `--verify`. Todas las imágenes fueron idénticas
+  bit a bit.
+- **Incidencia:** las configuraciones paralelas de 1080p dieron speedup ≈ 1.
+  - Se investigó: GC, safepoints, heap y JIT quedaron descartados con logs de la JVM.
+  - Se confirmó que, tras ~2,6 s de carga en todos los núcleos, el portátil se vuelve ~7 veces
+    más lento (E4).
+  - Se agregó `--cooldown-ms`, se repitieron las 3 series afectadas y se implementó la exclusión
+    de series inestables o reemplazadas (D-028).
+- **Incidencia:** un error propio. La nueva columna `cooldown_ms` se agregó a un CSV existente
+  con encabezado anterior y desalineó las filas nuevas. El CSV se migró, conservando el original
+  (`raw.before-migration.csv`), y ahora `CsvExporter` rechaza encabezados distintos (con su test).
+- Resultados versionados en `docs/results/` (D-029). Análisis en `EXPERIMENTS.md` §7.
+
+**Fase 6 (demo):** guion ensayado tal como está escrito; los comandos tardan ~6 s. Mapas de
+tiles revisados visualmente (static: franjas; dynamic: intercalado).
+
+**Fase 7 (validación):**
+- `mvn clean verify` en un **clon limpio** del repositorio → 127/127; render, `bench --verify` y
+  `run_benchmarks.py --quick` funcionan desde el clon.
+- `ParallelConsistencyTest` + `SchedulerCoverageTest`: 5 corridas adicionales sin fallos (más de
+  10 corridas de la suite completa en total durante la sesión).
+- Regla de arquitectura comprobada: ni `core` ni `renderer` tienen imports de
+  `java.util.concurrent`, `new Thread` ni `synchronized`, y no hay `parallelStream`/`commonPool()`
+  en el código.
+- Documentación revisada para que sea coherente (ver la verificación al final de la sesión).
+
+**No realizado (opcional):** JMH, Vector API, variante con `BlockingQueue` (D-027), barrido del
+tamaño de tile, fijación de hilos a núcleos y medición de la frecuencia.
+
+**Siguiente paso recomendado:** ensayar la defensa con `PRESENTATION.md`. Si se quiere
+profundizar: aislar el efecto de los núcleos P/E fijando hilos a núcleos, y medir el rendimiento
+sostenido de forma explícita.
+
+---
+
 ## 2026-11-30 — Fase 1 completada: motor secuencial
 
 **Realizado:**
