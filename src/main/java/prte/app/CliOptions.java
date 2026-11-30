@@ -23,7 +23,8 @@ public record CliOptions(
         int warmup,
         int reps,
         Path csv,
-        boolean verify) {
+        boolean verify,
+        int cooldownMs) {
 
     public enum Command { ENV, RENDER, BENCH, HELP }
 
@@ -69,7 +70,8 @@ public record CliOptions(
             "  --warmup K    renders de calentamiento descartados (defecto " + DEFAULT_WARMUP + ")",
             "  --reps N      renders medidos (defecto " + DEFAULT_REPS + ")",
             "  --csv FILE    agrega una fila de resultados al CSV",
-            "  --verify      compara la imagen final con la secuencial (bit a bit)");
+            "  --verify      compara la imagen final con la secuencial (bit a bit)",
+            "  --cooldown-ms M  pausa antes de cada repeticion medida (defecto 0)");
 
     /**
      * @param defaultThreads valor de {@code --threads} si no se indica
@@ -101,6 +103,7 @@ public record CliOptions(
         int reps = DEFAULT_REPS;
         Path csv = null;
         boolean verify = false;
+        int cooldown = 0;
 
         for (int i = 1; i < args.length; i++) {
             String opt = args[i];
@@ -137,6 +140,7 @@ public record CliOptions(
                 case "--warmup" -> warmup = !render ? nonNegativeInt(opt, val) : unknownInt(command, opt);
                 case "--reps" -> reps = !render ? positiveInt(opt, val) : unknownInt(command, opt);
                 case "--csv" -> csv = !render ? Path.of(val) : unknown(command, opt);
+                case "--cooldown-ms" -> cooldown = !render ? nonNegativeInt(opt, val) : unknownInt(command, opt);
                 default -> unknown(command, opt);
             }
         }
@@ -161,7 +165,7 @@ public record CliOptions(
             }
         }
         return new CliOptions(command, strategy, effectiveThreads, chunk, scene, width, height, depth, tile,
-                out, tileMap, warmup, reps, csv, verify);
+                out, tileMap, warmup, reps, csv, verify, cooldown);
     }
 
     /** Chunk efectivo de la estrategia (aplicando los valores por defecto). 0 = no aplica / bloques. */

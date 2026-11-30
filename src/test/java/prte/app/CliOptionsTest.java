@@ -69,12 +69,13 @@ class CliOptionsTest {
     @Test
     void benchOptions() {
         CliOptions b = parse("bench", "--scene", "a.scene", "--strategy", "dynamic", "--threads", "2",
-                "--warmup", "0", "--reps", "7", "--csv", "r.csv", "--verify");
+                "--warmup", "0", "--reps", "7", "--csv", "r.csv", "--verify", "--cooldown-ms", "500");
         assertEquals(CliOptions.Command.BENCH, b.command());
         assertEquals(0, b.warmup());
         assertEquals(7, b.reps());
         assertEquals(Path.of("r.csv"), b.csv());
         assertEquals(true, b.verify());
+        assertEquals(500, b.cooldownMs());
         assertEquals(null, b.out(), "bench no escribe imagen");
 
         CliOptions d = parse("bench", "--scene", "a.scene");

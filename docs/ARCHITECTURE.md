@@ -1,90 +1,84 @@
 # ARCHITECTURE — PRTE
 
 Arquitectura vigente (Java 21 + Maven). Reemplaza el diseño C++ / OpenMP de la v1.0 (ver D-008,
-D-011). Este documento describe el diseño objetivo; aún no hay código implementado.
+D-011). Describe el código implementado. Las decisiones que lo justifican están en `DECISIONS.md`.
 
 ## 1. Vista lógica
 
 ```
-app (CLI)          → configuración: escena, resolución, estrategia, hilos, chunk
+app (CLI)          → configuración: escena, resolución, estrategia, hilos, chunk; comandos render/bench/env
    │
    ├── io           → SceneLoader (.scene → Scene) · PngWriter (ImageBuffer → PNG)
    │
-   ├── scheduler    → RenderScheduler: Sequential · Static · Dynamic · ForkJoin · (Guided)
-   │      │            decide QUÉ worker renderiza QUÉ tile y CUÁNDO
+   ├── benchmark    → BenchmarkRunner (calentamiento + repeticiones) · Statistics · CsvExporter
+   │      │
+   ├── scheduler    → RenderScheduler: Sequential · Static · Dynamic · Guided · ForkJoin
+   │      │            decide QUÉ worker renderiza QUÉ tile y CUÁNDO (único paquete concurrente)
    │      ▼
-   ├── renderer     → RayTracer.renderTile(tile, buffer, stats) · TileGrid · Tile
+   ├── renderer     → RayTracer.renderTile(tile, buffer, stats) · TileGrid · Tile · RenderStats · TileMap
    │      │            sin concurrencia: cálculo puro por píxel
    │      ▼
-   ├── core         → Vec3 · Ray · Camera · Sphere · Material · Scene · HitRecord · ImageBuffer
-   │
-   └── benchmark    → BenchmarkRunner · Statistics · WorkerStats · CsvExporter
+   └── core         → Vec3 · Ray · Camera · Sphere · Material · Light · Scene · HitRecord · ImageBuffer
 ```
 
-**Dependencias permitidas:** `app → io, scheduler, renderer, benchmark, core`;
-`scheduler → renderer, core`; `renderer → core`; `io → core`; `benchmark → scheduler, core`.
-`core` no depende de nadie.
+**Dependencias permitidas:** `app → todos`; `benchmark → scheduler, renderer, core`;
+`scheduler → renderer, core`; `renderer → core`; `io → core`. `core` no depende de nadie.
 
-**Regla fundamental:** `core` y `renderer` no importan `java.util.concurrent`, no usan `Thread` ni
-`synchronized`, y no conocen la estrategia de ejecución. Se verifica revisando los imports (opcional:
-un test de arquitectura que inspeccione las fuentes).
+**Regla fundamental (D-011):** `core` y `renderer` no importan `java.util.concurrent`, no usan
+`Thread` ni `synchronized`, y no conocen la estrategia de ejecución. Se verifica con una búsqueda
+en las fuentes (ver DEVLOG).
 
 ## 2. Estructura del repositorio
 
 ```
 PRTE/
-├── CLAUDE.md
-├── README.md
-├── pom.xml
-├── .gitignore
-├── docs/
-│   ├── PROJECT_PLAN.md · ARCHITECTURE.md · DECISIONS.md
-│   ├── DEVLOG.md · EXPERIMENTS.md · PRESENTATION.md (Fase 6)
-├── src/
-│   ├── main/java/prte/
-│   │   ├── app/        Main.java · CliOptions.java · EnvironmentCheck.java (diagnóstico, Fase 0)
-│   │   ├── core/       Vec3 · Ray · Camera · Material · Sphere · Light · HitRecord · Scene · ImageBuffer
-│   │   ├── io/         SceneLoader · PngWriter
-│   │   ├── renderer/   RayTracer · Tile · TileGrid · RenderStats
-│   │   ├── scheduler/  RenderScheduler · RenderResult · SequentialScheduler · StaticScheduler
-│   │   │               DynamicScheduler · ForkJoinScheduler (ext.) · GuidedScheduler (opc.)
-│   │   └── benchmark/  BenchmarkRunner · Statistics · WorkerStats · CsvExporter
-│   └── test/java/prte/
-│       ├── app/        EnvironmentCheckTest · CliOptionsTest
-│       ├── core/       Vec3Test · IntersectionTest
-│       ├── io/         SceneLoaderTest · PngWriterTest
-│       ├── renderer/   RenderingTest
-│       └── scheduler/  ParallelConsistencyTest · SchedulerCoverageTest   (Fase 2)
-├── scenes/      basic.scene · balanced.scene · unbalanced.scene · stress.scene
-├── output/      images/ · benchmarks/   (generados, ignorados por Git)
-└── scripts/     run_benchmarks.py
+├── CLAUDE.md · README.md · pom.xml · .gitignore · .gitattributes
+├── docs/        PROJECT_PLAN · ARCHITECTURE · DECISIONS · DEVLOG · EXPERIMENTS · PRESENTATION
+├── src/main/java/prte/
+│   ├── app/        Main · CliOptions · EnvironmentCheck
+│   ├── core/       Vec3 · Ray · Camera · Material · Sphere · Light · HitRecord · Scene · ImageBuffer
+│   ├── io/         SceneLoader · PngWriter
+│   ├── renderer/   RayTracer · Tile · TileGrid · RenderStats · TileMap
+│   ├── scheduler/  RenderScheduler · RenderResult · SequentialScheduler · PoolScheduler
+│   │               StaticScheduler · DynamicScheduler · GuidedScheduler · ForkJoinScheduler
+│   └── benchmark/  BenchmarkRunner · Statistics · CsvExporter
+├── src/test/java/prte/
+│   ├── app/        EnvironmentCheckTest · CliOptionsTest
+│   ├── benchmark/  BenchmarkTest
+│   ├── core/       Vec3Test · IntersectionTest
+│   ├── io/         SceneLoaderTest · PngWriterTest
+│   ├── renderer/   RenderingTest
+│   └── scheduler/  ParallelConsistencyTest · SchedulerCoverageTest
+├── scenes/      basic · balanced · unbalanced · stress (.scene)
+├── scripts/     run_benchmarks.py
+└── output/      images/ · benchmarks/   (generados, ignorados por Git)
 ```
 
-Paquete raíz `prte`; coordenadas Maven `prte:prte` (D-018). No crear clases fuera de esta lista
-sin justificarlo.
+Paquete raíz `prte`; coordenadas Maven `prte:prte` (D-018).
 
-**Estado de implementación (2026-11-30, Fase 1):** implementados `app` (Main, CliOptions,
-EnvironmentCheck), `core` completo, `io` completo, `renderer` completo, y en `scheduler` la
-interfaz `RenderScheduler`, `RenderResult` y `SequentialScheduler`. Pendiente: Static, Dynamic,
-ForkJoin y Guided, además del paquete `benchmark`. `EnvironmentCheck` usa `ExecutorService`, lo
-cual está permitido en `app`; la restricción de concurrencia aplica a `core` y `renderer`.
+Clases agregadas respecto del diseño inicial, cada una con su justificación:
+- `Light`: D-019.
+- `PoolScheduler`, base común de las estrategias con pool fijo: D-022.
+- `TileMap`, visualización: D-023.
+
+`WorkerStats` no existe como clase propia: el tiempo ocupado por worker vive en `RenderStats` y el
+dueño de cada tile en `RenderResult.tileOwner` (D-023).
 
 **Build (`pom.xml`):** `maven.compiler.release=21`, `-Xlint:all`; JUnit 5.11.4 (BOM); Surefire
 3.5.2 con `-ea` y `java.awt.headless=true`; JAR ejecutable con `Main-Class: prte.app.Main`.
-Versiones de plugins fijadas explícitamente.
 
 ## 3. Responsabilidades
 
 | Paquete | Responsabilidad |
 |---|---|
 | `core` | Matemática vectorial, geometría, cámara, materiales, escena (inmutable una vez cargada), buffer RGB |
-| `renderer` | Trazado de rayos de un tile: rayo primario → intersección → sombreado (difuso, sombra, reflexión recursiva con profundidad máxima). Partición de la imagen en tiles |
+| `renderer` | Trazado de rayos de un tile, partición en tiles, contadores por worker, mapa de tiles |
 | `scheduler` | Estrategias de ejecución. Único paquete que usa concurrencia |
 | `io` | Lectura de escenas y escritura PNG (`ImageIO`, headless). Fuera del tiempo medido |
-| `benchmark` | Repeticiones, calentamiento, estadísticas, métricas por worker, CSV |
-| `app` | Parseo de argumentos y orquestación |
+| `benchmark` | Calentamiento, repeticiones, estadísticos, exportación CSV |
+| `app` | Parseo de argumentos y orquestación (`render`, `bench`, `env`, `help`) |
 
-## 4. Contratos principales (implementados en la Fase 1)
+## 4. Contratos principales
 
 ```java
 // renderer — sin concurrencia; inmutable y compartible entre hilos
@@ -96,65 +90,82 @@ public final class RayTracer {
 
 // scheduler
 public interface RenderScheduler extends AutoCloseable {
-    String name();
+    String name();                 // "sequential", "static-block", "static-cyclic", "dynamic", "guided", "forkjoin"
     int threads();
     RenderResult render(RayTracer tracer, TileGrid grid, ImageBuffer out);
-    default void close() {}  // las estrategias con pool lo liberan aquí
+    default void close() {}        // las estrategias con pool lo liberan aquí
 }
-public record RenderResult(String strategy, int threads, long renderNanos, List<RenderStats> workerStats);
+public record RenderResult(String strategy, int threads, long renderNanos,
+                           List<RenderStats> workerStats,   // tiles, píxeles, rayos, busyNanos por worker
+                           int[] tileOwner) {               // worker que renderizó cada tile
+    RenderStats totals();
+    double imbalance();            // max(busy) / media(busy)
+}
 ```
 
 **Modelo de sombreado (D-019):** ambiente + difuso Lambert + especular Blinn-Phong por cada luz
 puntual no ocluida (sombras duras) + reflexión especular recursiva:
 `color = local·(1−r) + r·trace(reflejado)` hasta `maxDepth` rebotes. Offset `1e-4` a lo largo de
-la normal contra el auto-sombreado. `StrictMath.pow` para el especular (D-014). El buffer guarda
-RGB lineal sin acotar; el recorte y la gamma 2.2 se aplican solo en `PngWriter`.
+la normal contra el auto-sombreado. `StrictMath.pow` en el especular (D-014). El buffer guarda RGB
+lineal sin acotar; el recorte y la gamma 2.2 solo se aplican en `PngWriter`.
 
 **Formato `.scene`:** una directiva posicional por línea (`camera`, `background`, `ambient`,
-`material`, `sphere`, `light`); referencia completa en el Javadoc de `prte.io.SceneLoader`. Los
-errores indican archivo y línea.
+`material`, `sphere`, `light`). La referencia completa está en el Javadoc de
+`prte.io.SceneLoader`.
 
-**CLI:** `prte env [--threads N]` · `prte render --scene F [--width --height --depth --tile --out]`
-· `prte help`. Valores por defecto: 640×480, profundidad 5, tile 16.
-
-- `Tile`: rectángulo de píxeles `[x0, x1) × [y0, y1)` con índice. Los tiles de un `TileGrid` son
-  disjuntos, cubren toda la imagen y van en orden por filas. Tamaño por defecto: 16×16 (a revisar
-  experimentalmente en la Fase 5).
-- `chunk`: número de tiles que un worker obtiene por asignación (estática cíclica, dinámica).
-- `RenderStats` / `WorkerStats`: un objeto por worker, escrito solo por ese worker (tiles, píxeles,
-  rayos, tiempo ocupado y, opcionalmente, qué worker renderizó cada tile). Se agregan tras la
-  sincronización final.
+**Términos:**
+- `Tile`: rectángulo `[x0, x1) × [y0, y1)` con índice, en orden por filas, 16×16 por defecto.
+- `chunk`: tiles por asignación (estática cíclica y dinámica), chunk mínimo (guided) o tiles por
+  tarea hoja (forkjoin).
 
 ## 5. Modelo de concurrencia
 
-| Estrategia | Implementación | Sincronización |
+Todas las estrategias con pool fijo (estática, dinámica y guided) heredan de `PoolScheduler`. Este
+crea un `ThreadPoolExecutor` de *p* hilos daemon con `prestartAllCoreThreads()` (los hilos ya
+existen antes de medir) y, en cada render, lanza *p* workers que ejecutan **el mismo bucle**:
+
+```java
+for (int i = it.next(); i >= 0; i = it.next()) { tracer.renderTile(grid.tile(i), out, stats); tileOwner[i] = w; }
+```
+
+Cada estrategia solo define su `TileIterator` (`plan(tileCount)`), es decir, **cómo obtiene un
+worker su siguiente tile**:
+
+| Estrategia | `TileIterator` | Sincronización durante el render |
 |---|---|---|
-| Secuencial | Bucle en el hilo llamador | Ninguna |
-| Estática | `Executors.newFixedThreadPool(p)`. Lista de tiles por worker calculada antes de enviar (bloques contiguos o cíclico con chunk). `invokeAll` de *p* `Callable` | Solo la barrera final (`Future.get`) |
-| Dinámica | *p* `Callable` sobre un pool fijo. `AtomicInteger next` compartido; `start = next.getAndAdd(chunk)` hasta superar el total | Un CAS por chunk. Variante opcional con `BlockingQueue` |
-| Work stealing (ext.) | `new ForkJoinPool(p)` (nunca `commonPool`). `RecursiveAction` divide rangos de tiles hasta un umbral | Deques por worker del propio `ForkJoinPool` |
-| Guided (opc.) | Como la dinámica, con chunk decreciente calculado mediante bucle CAS | CAS por asignación |
+| Secuencial | (sin pool) bucle en el hilo llamador | Ninguna |
+| Estática por bloques | Rango contiguo `[w·n/p, (w+1)·n/p)` precalculado | Ninguna (solo la barrera final) |
+| Estática cíclica | Chunks de `c` tiles; chunk `k` → worker `k mod p`, precalculado | Ninguna |
+| Dinámica | `start = next.getAndAdd(c)` sobre un `AtomicInteger` compartido | 1 operación atómica por chunk |
+| Guided | Bucle CAS; tamaño `max(c, ceil(restantes/p))` | 1 CAS (o reintentos) por chunk |
+| Work stealing | `ForkJoinPool(p)` propio; `RecursiveAction` divide el rango a la mitad hasta ≤ `c` tiles | Deques por worker y robo |
 
 **Garantías de corrección:**
-- Cada píxel tiene un único escritor (tiles disjuntos). `ImageBuffer` es un arreglo primitivo
-  (`float[]` o `int[]`), sin bloqueo.
-- La visibilidad del buffer al hilo principal la garantiza la relación *happens-before* de
-  `Future.get()` / `invokeAll` / `ForkJoinPool.invoke`. No se requiere `volatile` por píxel.
-- `Scene` y `RayTracer` son de solo lectura durante el render.
-- Sin `Random` compartido. Si hay muestreo, se usa un RNG determinista sembrado con `(x, y)`.
-- Contadores por worker en objetos separados, para evitar contención y false sharing.
-- El pool se crea antes del tiempo medido, se reutiliza entre repeticiones de la misma
-  configuración y se cierra con `shutdown()` + `awaitTermination()`.
+- Cada píxel y cada entrada de `tileOwner` tienen un único escritor (tiles disjuntos).
+- La visibilidad en el hilo llamador la garantiza el *happens-before* de `invokeAll` +
+  `Future.get()` (pool fijo) o `ForkJoinPool.invoke` (work stealing). No hay `volatile` por píxel.
+- `Scene` y `RayTracer` son inmutables durante el render.
+- `RenderStats` es un objeto por worker. En ForkJoin se asocia a cada hilo en un
+  `ConcurrentHashMap` (una búsqueda por tarea hoja, no por píxel).
+- ForkJoin puede registrar **más** hilos que *p*, por los hilos de compensación al bloquearse en
+  `join` (D-024).
+- El pool se crea antes de medir, se reutiliza entre repeticiones y se cierra con `shutdown()` +
+  `awaitTermination()`. Los hilos de `ForkJoinPool` se crean bajo demanda: los cubre el
+  calentamiento.
 
 ## 6. Flujo de ejecución
 
-1. `app` parsea los argumentos → `SceneLoader` carga la escena (no medido).
-2. Se construyen `RayTracer`, `TileGrid`, `ImageBuffer` y el `RenderScheduler` (creación del pool:
-   no medida).
-3. `BenchmarkRunner`: calentamiento (descartado) → N repeticiones de `scheduler.render(...)`
-   cronometradas con `System.nanoTime()`.
-4. Estadísticas + `WorkerStats` → `CsvExporter`.
-5. `PngWriter` escribe la imagen y, opcionalmente, el mapa de tiles (no medido).
+`render`: carga la escena → crea el planificador → un único render medido → escribe el PNG y, si
+se pide, el mapa de tiles (`--tilemap`). Imprime el detalle por worker.
+
+`bench` (D-026): carga la escena → crea el planificador (fuera de la medición) → `BenchmarkRunner`:
+K renders de calentamiento descartados y N medidos con `System.nanoTime()`, reutilizando el
+buffer → estadísticos (mediana, media, desviación, mín., máx.), desbalance → `--verify` compara
+la imagen final con un render secuencial (fuera de la medición) → `--csv` agrega una fila.
+
+`scripts/run_benchmarks.py`: una JVM nueva por configuración (`-Xms1g -Xmx1g -XX:+UseG1GC`) →
+`raw.csv` → speedup, eficiencia y overhead respecto del secuencial de la misma escena y resolución
+→ `summary.csv`, `summary.md` y gráficos PNG.
 
 ## 7. Pruebas
 
@@ -162,11 +173,12 @@ errores indican archivo y línea.
 |---|---|
 | `Vec3Test` | Operaciones vectoriales, producto cruz, normalización, reflexión |
 | `IntersectionTest` | Rayo-esfera: impacto, fallo, tangente, origen interior, esfera detrás, rango `t`; impacto más cercano y oclusión en `Scene` |
-| `RenderingTest` | Sombreado analítico frontal, fondo, sombra (solo ambiente), espejo perfecto y `maxDepth=0`, cobertura de `TileGrid`, determinismo del render secuencial y conteo de trabajo |
-| `SceneLoaderTest` | Escena válida, valores por defecto, errores con número de línea, carga de `scenes/basic.scene` |
+| `RenderingTest` | Sombreado analítico, fondo, sombra, espejo y `maxDepth=0`, cobertura de `TileGrid`, determinismo, conteo de trabajo, `TileMap` |
+| `SceneLoaderTest` | Escena válida, valores por defecto, errores con número de línea, carga de `basic.scene` |
 | `PngWriterTest` | Recorte y gamma, PNG legible con dimensiones y colores correctos |
-| `CliOptionsTest` | Parseo de comandos, opciones y errores |
-| `ParallelConsistencyTest` | Toda estrategia × hilos {1, 2, 4, 8, 16} × chunks produce un buffer idéntico al secuencial. Se repite varias veces para exponer carreras intermitentes |
-| `SchedulerCoverageTest` | Cada tile se renderiza exactamente una vez (contador por tile) |
+| `CliOptionsTest` | Comandos, estrategias, chunks efectivos, opciones de `bench` y errores |
+| `BenchmarkTest` | Estadísticos (n par/impar), runner con calentamiento/repeticiones, formato CSV |
+| `ParallelConsistencyTest` | static-block, static-cyclic (4 chunks), dynamic (3), guided (2), forkjoin (2) × hilos {1, 2, 3, 4, 8, 16} × 3 repeticiones: buffer **idéntico bit a bit** al secuencial, mismos conteos de rayos, `tileOwner` coherente; más hilos que tiles |
+| `SchedulerCoverageTest` | Particiones estáticas (cobertura exacta, contigüidad, balance ±1, round-robin), secuencia guided, argumentos inválidos, reutilización y cierre del pool |
 
-Los tests se ejecutan con aserciones habilitadas (`-ea`, por defecto en Surefire).
+Los tests se ejecutan con aserciones habilitadas (`-ea`).

@@ -61,7 +61,7 @@ class BenchmarkTest {
         assertTrue(r.imbalance().min() >= 1.0);
 
         Path csv = dir.resolve("out/results.csv");
-        CsvExporter.Config c = new CsvExporter.Config("test", 48, 32, 2, 8, "dynamic", 3, 1, 2, 4);
+        CsvExporter.Config c = new CsvExporter.Config("test", 48, 32, 2, 8, "dynamic", 3, 1, 2, 4, 0);
         CsvExporter.append(csv, c, r);
         CsvExporter.append(csv, c, r);
         List<String> lines = Files.readAllLines(csv, StandardCharsets.UTF_8);
@@ -72,6 +72,11 @@ class BenchmarkTest {
         assertEquals("dynamic", cols[CsvExporter.HEADER.indexOf("strategy")]);
         assertEquals(4, cols[CsvExporter.HEADER.indexOf("times_ms")].split(";").length);
         assertEquals("1536", cols[CsvExporter.HEADER.indexOf("pixels")]);
+
+        // Un CSV con otro encabezado no se mezcla.
+        Path old = dir.resolve("old.csv");
+        Files.writeString(old, "a,b,c\n1,2,3\n");
+        assertThrows(IOException.class, () -> CsvExporter.append(old, c, r));
     }
 
     @Test
@@ -83,6 +88,8 @@ class BenchmarkTest {
         try (RenderScheduler s = new DynamicScheduler(1, 1)) {
             assertThrows(IllegalArgumentException.class, () -> BenchmarkRunner.run(s, tracer, grid, -1, 1));
             assertThrows(IllegalArgumentException.class, () -> BenchmarkRunner.run(s, tracer, grid, 0, 0));
+            assertThrows(IllegalArgumentException.class, () -> BenchmarkRunner.run(s, tracer, grid, 0, 1, -1));
+            assertEquals(2, BenchmarkRunner.run(s, tracer, grid, 0, 2, 1).runs().size());
         }
     }
 }

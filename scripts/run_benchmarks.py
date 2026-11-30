@@ -33,6 +33,9 @@ JAR = ROOT / "target" / "prte-0.1.0-SNAPSHOT.jar"
 JVM_OPTS = ["-Xms1g", "-Xmx1g", "-XX:+UseG1GC"]
 
 THREADS = [1, 2, 4, 8, 10, 16]
+# Serie inestable: max/min de sus repeticiones por encima de este umbral (p. ej. por reduccion de
+# frecuencia de la plataforma bajo carga sostenida, D-028). Se excluye del analisis y se informa.
+UNSTABLE_RATIO = 1.5
 CHUNKS = [1, 4, 8, 16, 32]
 
 # Paleta categórica validada (dataviz, modo claro) y marcador por estrategia (codificación secundaria).
@@ -77,12 +80,12 @@ def cfg(scene, res, strategy, threads, chunk):
             "threads": threads, "chunk": chunk}
 
 
-def run_config(c: dict, raw_csv: Path, warmup: int, reps: int, verify: bool) -> None:
+def run_config(c: dict, raw_csv: Path, warmup: int, reps: int, verify: bool, cooldown_ms: int) -> None:
     cmd = ["java", *JVM_OPTS, "-jar", str(JAR), "bench",
            "--scene", str(ROOT / "scenes" / f"{c['scene']}.scene"),
            "--width", str(c["width"]), "--height", str(c["height"]),
            "--strategy", c["strategy"], "--warmup", str(warmup), "--reps", str(reps),
-           "--csv", str(raw_csv)]
+           "--csv", str(raw_csv), "--cooldown-ms", str(cooldown_ms)]
     if c["threads"] is not None:
         cmd += ["--threads", str(c["threads"])]
     if c["chunk"] is not None:
@@ -127,9 +130,28 @@ def load_rows(raw_csv: Path) -> list[dict]:
     return rows
 
 
-def analyze(rows: list[dict]) -> list[dict]:
+def stability(r: dict) -> float:
+    t = [float(x) for x in r["times_ms"].split(";")]
+    return max(t) / min(t)
+
+
+def analyze(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     """Agrega speedup, eficiencia y overhead. Baseline: sequential con misma escena/res/depth/tile.
-    Si una configuración se repitió (varios experimentos), se usa la mediana de sus medianas."""
+    Si una configuración se repitió (varios experimentos), se usa la mediana de sus medianas.
+    Las series inestables (max/min > UNSTABLE_RATIO) se excluyen y se devuelven aparte."""
+    def cfg_key(r):
+        return (r["scene"], r["width"], r["height"], r["depth"], r["tile"], r["strategy"], r["threads"], r["chunk"])
+
+    # Una configuración repetida con pausa (cooldown_ms > 0) reemplaza a sus series sin pausa:
+    # la repetición se hizo precisamente porque aquellas se midieron bajo reducción de frecuencia.
+    with_cooldown = {cfg_key(r) for r in rows if int(r.get("cooldown_ms") or 0) > 0}
+    unstable = []
+    for r in rows:
+        if cfg_key(r) in with_cooldown and int(r.get("cooldown_ms") or 0) == 0:
+            unstable.append(r)
+        elif stability(r) > UNSTABLE_RATIO:
+            unstable.append(r)
+    rows = [r for r in rows if not any(r is u for u in unstable)]
     groups = defaultdict(list)
     for r in rows:
         key = (r["scene"], r["width"], r["height"], r["depth"], r["tile"], r["strategy"], r["threads"], r["chunk"])
@@ -154,7 +176,7 @@ def analyze(rows: list[dict]) -> list[dict]:
         r["efficiency"] = r["speedup"] / p
         r["overhead_rel"] = (p * r["median_ms"] - ts) / ts
     merged.sort(key=lambda r: (r["scene"], r["width"] * r["height"], r["strategy"], r["threads"], r["chunk"]))
-    return merged
+    return merged, unstable
 
 
 def label(r: dict) -> str:
@@ -166,7 +188,7 @@ def label(r: dict) -> str:
     return s
 
 
-def write_summary(summary: list[dict], out_dir: Path) -> None:
+def write_summary(summary: list[dict], unstable: list[dict], out_dir: Path) -> None:
     cols = ["scene", "width", "height", "strategy", "threads", "chunk", "median_ms", "stddev_ms",
             "speedup", "efficiency", "overhead_rel", "mpx_per_s", "imbalance_median"]
     with (out_dir / "summary.csv").open("w", newline="", encoding="utf-8") as f:
@@ -187,6 +209,15 @@ def write_summary(summary: list[dict], out_dir: Path) -> None:
             lines.append(f"| {r['strategy']} | {r['threads']} | {r['chunk'] if r['chunk'] else '—'} | "
                          f"{r['median_ms']:.1f} | {r['stddev_ms']:.1f} | {fmt(r['speedup'], 2)} | "
                          f"{fmt(r['efficiency'], 2)} | {r['imbalance_median']:.3f} |")
+        lines.append("")
+    if unstable:
+        lines += ["## Series excluidas", "",
+                  f"Inestables (max/min de las repeticiones > {UNSTABLE_RATIO}) o reemplazadas por una "
+                  "repetición con pausa entre repeticiones (ver D-028).", "",
+                  "| escena | resolución | estrategia | hilos | pausa ms | tiempos ms |", "|---|---|---|---:|---:|---|"]
+        for r in unstable:
+            lines.append(f"| {r['scene']} | {r['width']}×{r['height']} | {r['strategy']} | {r['threads']} | "
+                         f"{r.get('cooldown_ms', '0')} | {r['times_ms'].replace(';', ' ')} |")
         lines.append("")
     (out_dir / "summary.md").write_text("\n".join(lines), encoding="utf-8")
 
@@ -262,6 +293,12 @@ def plot(summary: list[dict], out_dir: Path) -> list[Path]:
     sweep_threads = max((r["threads"] for r in chunk_rows), default=None)
     if sweep_threads:
         chunk_rows = [r for r in chunk_rows if r["threads"] == sweep_threads]
+        # Solo escenas/resoluciones con un barrido real (>= 2 valores de chunk).
+        chunks_by = defaultdict(set)
+        for r in chunk_rows:
+            chunks_by[(r["scene"], r["width"], r["height"])].add(r["chunk"])
+        swept = {k for k, v in chunks_by.items() if len(v) >= 2}
+        chunk_rows = [r for r in chunk_rows if (r["scene"], r["width"], r["height"]) in swept]
         c_scenes = sorted({r["scene"] for r in chunk_rows})
         fig, axes = plt.subplots(1, len(c_scenes), figsize=(4.8 * len(c_scenes), 3.8), squeeze=False)
         for ax, s in zip(axes[0], c_scenes):
@@ -306,6 +343,8 @@ def main() -> None:
     ap.add_argument("--no-verify", action="store_true", help="no comparar cada imagen con la secuencial")
     ap.add_argument("--out", type=Path, default=None, help="directorio de salida")
     ap.add_argument("--analyze-only", action="store_true", help="re-analiza el raw.csv de --out")
+    ap.add_argument("--cooldown-ms", type=int, default=0, help="pausa antes de cada repeticion medida")
+    ap.add_argument("--only-res", default=None, help="solo configuraciones con esta resolucion, p. ej. 1920x1080")
     args = ap.parse_args()
 
     out_dir = args.out or (ROOT / "output" / "benchmarks" /
@@ -322,9 +361,16 @@ def main() -> None:
             "date": dt.datetime.now().isoformat(timespec="seconds"), "git_commit": git_commit(),
             "java": java_version(), "jvm_opts": JVM_OPTS, "warmup": args.warmup, "reps": args.reps,
             "verify": not args.no_verify, "experiments": selected, "quick": args.quick,
+            "cooldown_ms": args.cooldown_ms, "only_res": args.only_res,
             "platform": platform.platform(), "processor": platform.processor(), "cpu_count": os.cpu_count(),
         }
-        (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        if args.only_res:
+            w_, h_ = (int(x) for x in args.only_res.lower().split("x"))
+            matrix = {e: [c for c in cs if (c["width"], c["height"]) == (w_, h_)] for e, cs in matrix.items()}
+        meta_name = "metadata.json"
+        if (out_dir / "metadata.json").exists():
+            meta_name = "metadata-" + dt.datetime.now().strftime("%H%M%S") + ".json"
+        (out_dir / meta_name).write_text(json.dumps(meta, indent=2), encoding="utf-8")
         total = sum(len(matrix[e]) for e in selected)
         k = 0
         for e in selected:
@@ -332,12 +378,14 @@ def main() -> None:
                 k += 1
                 print(f"[{k}/{total}] {e} {c['scene']} {c['width']}x{c['height']} {c['strategy']} "
                       f"p={c['threads'] or 1} chunk={c['chunk'] if c['chunk'] is not None else 'defecto'}")
-                run_config(c, raw_csv, args.warmup, args.reps, not args.no_verify)
+                run_config(c, raw_csv, args.warmup, args.reps, not args.no_verify, args.cooldown_ms)
 
     if not raw_csv.exists():
         raise SystemExit(f"No existe {raw_csv}")
-    summary = analyze(load_rows(raw_csv))
-    write_summary(summary, out_dir)
+    summary, unstable = analyze(load_rows(raw_csv))
+    write_summary(summary, unstable, out_dir)
+    for r in unstable:
+        print(f"  [excluida: inestable o reemplazada] {r['scene']} {r['width']}x{r['height']} {r['strategy']} p={r['threads']}: {r['times_ms']}")
     charts = plot(summary, out_dir)
     print(f"\nResultados en {out_dir}")
     for p in ["raw.csv", "summary.csv", "summary.md"] + [c.name for c in charts]:

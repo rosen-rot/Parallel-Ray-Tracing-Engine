@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-30T02:46:53",
+  "git_commit": "8cd163b",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+  "jvm_opts": [
+    "-Xms1g",
+    "-Xmx1g",
+    "-XX:+UseG1GC"
+  ],
+  "warmup": 3,
+  "reps": 5,
+  "verify": true,
+  "experiments": [
+    "E3"
+  ],
+  "quick": false,
+  "cooldown_ms": 5000,
+  "only_res": "1920x1080",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "cpu_count": 16
+}

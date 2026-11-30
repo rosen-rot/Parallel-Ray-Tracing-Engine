@@ -24,11 +24,11 @@ public final class CsvExporter {
             "timestamp", "scene", "width", "height", "depth", "tile", "strategy", "threads", "chunk",
             "warmup", "reps", "median_ms", "mean_ms", "stddev_ms", "min_ms", "max_ms", "times_ms",
             "pixels", "total_rays", "mpx_per_s", "imbalance_median", "imbalance_max",
-            "worker_busy_ms", "java_version", "available_processors", "os");
+            "worker_busy_ms", "java_version", "available_processors", "os", "cooldown_ms");
 
     /** Datos de configuración de la fila. */
     public record Config(String scene, int width, int height, int depth, int tile, String strategy,
-                         int threads, int chunk, int warmup, int reps) {
+                         int threads, int chunk, int warmup, int reps, int cooldownMs) {
     }
 
     private CsvExporter() {
@@ -40,6 +40,16 @@ public final class CsvExporter {
             Files.createDirectories(parent);
         }
         boolean newFile = !Files.exists(csv) || Files.size(csv) == 0;
+        if (!newFile) {
+            String existing;
+            try (var lines = Files.lines(csv, StandardCharsets.UTF_8)) {
+                existing = lines.findFirst().orElse("");
+            }
+            if (!existing.equals(String.join(",", HEADER))) {
+                throw new IOException("El encabezado de " + csv + " no coincide con el formato actual; "
+                        + "use un archivo nuevo para no mezclar columnas");
+            }
+        }
         StringBuilder sb = new StringBuilder();
         if (newFile) {
             sb.append(String.join(",", HEADER)).append('\n');
@@ -65,7 +75,7 @@ public final class CsvExporter {
                 fmt(pixels / (t.median() / 1e3) / 1e6),
                 fmt(r.imbalance().median()), fmt(r.imbalance().max()), busy,
                 System.getProperty("java.version"), Integer.toString(Runtime.getRuntime().availableProcessors()),
-                sanitize(System.getProperty("os.name")));
+                sanitize(System.getProperty("os.name")), Integer.toString(c.cooldownMs()));
     }
 
     /** Índice de la repetición cuyo tiempo es la mediana (la menor de las dos centrales si n es par). */

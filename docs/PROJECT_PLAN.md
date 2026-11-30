@@ -36,9 +36,9 @@ implementación propia y comprensible, no un motor comercial.
 |---|---|---|
 | A. Secuencial | Bucle sobre todos los tiles en el hilo que llama | Obligatoria |
 | B. Estática | `ExecutorService` de *p* hilos. Los tiles se reparten **antes** de ejecutar (por bloques contiguos o cíclico con chunk). Cada worker recibe su lista fija | Obligatoria |
-| C. Dinámica | *p* workers comparten un `AtomicInteger` con el siguiente índice de tile. Cada uno toma `chunk` tiles con `getAndAdd` hasta agotarlos. La variante con `BlockingQueue` es opcional, para comparar el costo de coordinación | Obligatoria |
+| C. Dinámica | *p* workers comparten un `AtomicInteger` con el siguiente índice de tile. Cada uno toma `chunk` tiles con `getAndAdd` hasta agotarlos. (Variante con `BlockingQueue`: no implementada, D-027) | Obligatoria |
 | D. Work stealing | `ForkJoinPool(p)` propio con `RecursiveAction` que divide rangos de tiles hasta un umbral | Extensión experimental |
-| E. Guided | Variante dinámica con chunk decreciente (`remaining / (k·p)`, mínimo configurable) calculado con CAS | Opcional |
+| E. Guided | Variante dinámica con chunk decreciente (`max(min, ceil(restantes / p))`) calculado con CAS | Opcional (implementada) |
 
 Ninguna estrategia puede apoyarse en `parallelStream()` ni en `ForkJoinPool.commonPool()` (D-010).
 
@@ -69,22 +69,22 @@ tareas en un `ExecutorService` de tamaño configurable.
 **Aceptación:** renderizar `basic.scene` correctamente sin paralelismo, con tests de intersección
 pasando.
 
-### Fase 2 — Planificación estática
-- `StaticScheduler` con hilos configurables y reparto previo de tiles.
+### Fase 2 — Planificación estática ✅ (completada 2026-11-30)
+- `StaticScheduler` (bloques contiguos y cíclico con chunk) sobre `PoolScheduler` (D-022).
 - Pool creado fuera del tiempo medido y cerrado correctamente (`shutdown` / `awaitTermination`).
 - `ParallelConsistencyTest`: buffer idéntico al secuencial.
 
 **Aceptación:** imagen idéntica bit a bit a la secuencial y mejora de tiempo medible en cargas
 suficientemente grandes.
 
-### Fase 3 — Planificación dinámica
+### Fase 3 — Planificación dinámica ✅ (completada 2026-11-30)
 - `DynamicScheduler` con `AtomicInteger` y chunk configurable.
 - Escenas `balanced`, `unbalanced` y `stress`.
 - Comparación inicial entre estática y dinámica.
 
 **Aceptación:** ambas estrategias son correctas y se observan diferencias según la escena.
 
-### Fase 4 — Sistema de benchmarking
+### Fase 4 — Sistema de benchmarking ✅ (completada 2026-11-30)
 - `BenchmarkRunner`: calentamiento descartado + ≥ 5 repeticiones medidas con `System.nanoTime()`.
 - Media, mediana, desviación estándar, speedup, eficiencia, throughput, overhead.
 - CSV en `output/benchmarks/`, con metadatos de JVM y hardware.
@@ -96,8 +96,8 @@ suficientemente grandes.
 
 ### Fase 5 — Balanceo de carga y extensiones
 - Barrido de tamaños de chunk (y de tile, si se justifica).
-- `WorkerStats`: tiles, píxeles, rayos y tiempo ocupado por worker. Factor de desbalance.
-- Work stealing (`ForkJoinScheduler`) y, opcionalmente, guided.
+- Métricas por worker (tiles, píxeles, rayos, tiempo ocupado) y factor de desbalance: implementadas en la Fase 3 (D-023).
+- Work stealing (`ForkJoinScheduler`) y guided: implementados junto con la Fase 3.
 - Identificar el overhead de planificación y los cuellos de botella.
 
 **Aceptación:** explicar experimentalmente cuándo conviene cada estrategia.

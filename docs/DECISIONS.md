@@ -68,8 +68,8 @@ Estados: `Vigente` · `Reemplazada` · `Propuesta` (a validar durante la impleme
   - Guided: implementación manual opcional (no existe un equivalente directo en Java).
 - **Motivo:** cada mecanismo es visible en el código y defendible. `AtomicInteger` es el mecanismo
   dinámico de menor overhead y más fácil de razonar. La cola permite contrastarlo.
-- **Estado de validación:** la elección `AtomicInteger` frente a `BlockingQueue` como variante
-  principal puede revisarse en la Fase 3 si los datos lo justifican.
+- **Estado de validación:** revisado en la Fase 3: la variante con `BlockingQueue` no se
+  implementa (ver D-027).
 
 ### D-010 — Prohibición de `parallelStream()` y del pool común
 - **Fecha:** 2026-11-30 · **Estado:** Vigente.
@@ -173,3 +173,107 @@ Estados: `Vigente` · `Reemplazada` · `Propuesta` (a validar durante la impleme
   se escriben sin tildes; los comentarios y la documentación sí las conservan.
 - **Motivo:** la consola de Windows mostró los caracteres acentuados corruptos. LF evita
   diferencias de fin de línea en el repositorio.
+
+### D-022 — `PoolScheduler`: base común con hilos pre-arrancados y `TileIterator`
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:**
+  - Estática, dinámica y guided heredan de una base abstracta que crea un `ThreadPoolExecutor`
+    de *p* hilos con `prestartAllCoreThreads()`.
+  - En cada render se lanzan *p* workers con el mismo bucle de render. Cada estrategia solo
+    aporta un `TileIterator` por worker (cómo obtiene el siguiente tile).
+  - La planificación (`plan`) se ejecuta dentro del tiempo medido.
+- **Motivo:**
+  - `Executors.newFixedThreadPool` crea los hilos de forma perezosa, así que el primer render
+    habría medido la creación de hilos.
+  - Compartir el bucle evita duplicar lógica (regla de CLAUDE.md) y garantiza que las
+    estrategias solo difieren en el reparto, que es justo la variable estudiada.
+
+### D-023 — Métricas por worker dentro de `RenderStats` y `RenderResult`; `TileMap`
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:**
+  - En lugar de una clase `WorkerStats` en `benchmark`, `RenderStats` incorpora `busyNanos`
+    (lo registra el planificador) y `RenderResult` incorpora `tileOwner[]` e `imbalance()`.
+  - `renderer.TileMap` genera la imagen de distribución de tiles (en `renderer` para que
+    `io` solo dependa de `core`).
+- **Motivo:** ya existía un objeto por worker (`RenderStats`), así que una segunda clase paralela
+  habría sido redundante. Los datos se generan sin costo de sincronización adicional.
+
+### D-024 — ForkJoin puede usar más hilos distintos que *p* (hallazgo)
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Hallazgo:** en `ParallelConsistencyTest` (forkjoin, grain 8, *p* = 4) participaron más de 4
+  hilos distintos. Cuando un worker se bloquea en `join` esperando una subtarea robada, el
+  `ForkJoinPool` puede activar un hilo de compensación para mantener el paralelismo.
+- **Decisión:** se acepta como comportamiento de la estrategia.
+  - Los tests de forkjoin solo exigen ≥ 1 worker registrado.
+  - `imbalance()` usa `max(p, workers registrados)` como denominador.
+  - La imagen y los conteos de trabajo siguen siendo idénticos.
+
+### D-025 — Diseño de las escenas experimentales
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:**
+  - `balanced`: rejilla uniforme de 12×7 esferas iguales delante de un muro.
+  - `unbalanced`: cielo vacío en los 2/3 superiores y un cúmulo de 102 esferas espejo/oro con 4
+    luces en la franja inferior.
+  - `stress`: 240 esferas aleatorias reflectantes, 3 luces y un muro.
+  - Se generaron una sola vez con un script determinista (semillas fijas). Solo se versionan los
+    `.scene`.
+- **Motivo:**
+  - Como los tiles van en orden por filas, concentrar el costo en una **franja horizontal**
+    perjudica justo al reparto estático por bloques.
+  - Las luces extra encarecen solo los píxeles con geometría: un píxel de cielo hace 1
+    intersección rayo/102 esferas, un píxel del cúmulo hace hasta 6 rebotes con 4 rayos de
+    sombra cada uno.
+  - Verificado con `render --strategy static --threads 8`: los 3 workers de la franja inferior
+    hicieron el 77 % de los rayos.
+
+### D-026 — Diseño del benchmark
+- **Fecha:** 2026-11-30 · **Estado:** Vigente. Concreta D-012.
+- **Decisión:**
+  - **Comando `bench`:** una configuración por JVM, K = 3 de calentamiento y N = 5 medidas. Se
+    reutiliza el pool y el buffer.
+  - **Estadísticos:** mediana como valor principal; también media, desviación muestral, mín. y
+    máx.
+  - **`--verify`:** compara bit a bit con el secuencial, fuera de la medición.
+  - **CSV:** una fila por configuración, con tiempos individuales, tiempo ocupado por worker
+    (repetición mediana) y entorno.
+  - **Speedup, eficiencia y overhead:** se calculan en Python, porque el secuencial se mide en
+    otra JVM.
+  - **JVM:** `-Xms1g -Xmx1g -XX:+UseG1GC`.
+- **Motivo:** la prueba preliminar en frío (JVM nueva, sin calentamiento) daba tiempos
+  dominados por la compilación JIT: 8 hilos resultaron más lentos que 4. Con calentamiento, la
+  desviación bajó a CV ≤ 5 %.
+
+### D-027 — Variante dinámica con `BlockingQueue` no implementada
+- **Fecha:** 2026-11-30 · **Estado:** Vigente. Revisa la nota de D-009.
+- **Decisión:** la estrategia dinámica usa solo `AtomicInteger`. La variante con cola, que D-009
+  dejaba como opcional, no se implementa.
+- **Motivo:** el contador atómico ya es el mecanismo explícito de reparto bajo demanda. La
+  comparación de costo de coordinación se aborda variando el chunk (1 → 32) y con guided, que
+  usa CAS. Una cola agregaría una estrategia más sin cambiar la pregunta de investigación.
+
+### D-028 — Medir rendimiento de ráfaga; pausa entre repeticiones y exclusión de series inestables
+- **Fecha:** 2026-11-30 · **Estado:** Vigente. Complementa D-026.
+- **Hallazgo:** con carga sostenida en todos los núcleos durante ≳ 2,6 s, el portátil se vuelve
+  ~7 veces más lento y no se recupera. La carga sostenida en un solo núcleo no se degrada. Se
+  descartaron GC, safepoints, heap y deoptimización del JIT (EXPERIMENTS §6).
+- **Decisión:**
+  - `bench --cooldown-ms M` agrega una pausa antes de cada repetición, fuera de la medición.
+  - `run_benchmarks.py`:
+    - excluye las series con max/min > 1,5;
+    - si una configuración se repitió con pausa, la serie con pausa **reemplaza** a la anterior;
+    - las series excluidas o reemplazadas se informan en `summary.md`.
+  - Las 3 configuraciones de 1080p se repitieron con 5 s de pausa.
+  - `CsvExporter` rechaza agregar filas a un CSV con otro encabezado: la columna nueva había
+    desalineado un archivo existente, que se migró y cuya versión original se conserva.
+- **Motivo:** no se puede eliminar el comportamiento de la plataforma. Lo correcto es medir de
+  forma reproducible un régimen definido (ráfaga), documentarlo y no mezclar series de regímenes
+  distintos.
+- **Consecuencia:** los resultados representan rendimiento de ráfaga. Es una limitación
+  declarada.
+
+### D-029 — Resultados experimentales versionados en `docs/results/`
+- **Fecha:** 2026-11-30 · **Estado:** Vigente.
+- **Decisión:** la ejecución final (`raw.csv`, `summary.*`, metadatos, gráficos y serie de carga
+  sostenida) se copia a `docs/results/`. `output/` sigue ignorado por Git.
+- **Motivo:** `EXPERIMENTS.md` y la defensa citan cifras concretas. La evidencia debe viajar con
+  el repositorio para ser verificable (~0,5 MB).

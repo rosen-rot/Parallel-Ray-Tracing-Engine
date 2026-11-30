@@ -121,12 +121,13 @@ public final class Main {
         String strategyName;
         try (RenderScheduler scheduler = createScheduler(o)) {
             strategyName = scheduler.name();
-            r = BenchmarkRunner.run(scheduler, tracer, grid, o.warmup(), o.reps());
+            r = BenchmarkRunner.run(scheduler, tracer, grid, o.warmup(), o.reps(), o.cooldownMs());
         }
 
         printHeader(o, scene, grid);
         Statistics t = r.timesMs();
-        System.out.printf(Locale.ROOT, "Repeticiones: %d medidas tras %d de calentamiento%n", o.reps(), o.warmup());
+        System.out.printf(Locale.ROOT, "Repeticiones: %d medidas tras %d de calentamiento%s%n", o.reps(), o.warmup(),
+                o.cooldownMs() > 0 ? ", pausa " + o.cooldownMs() + " ms entre repeticiones" : "");
         System.out.printf(Locale.ROOT, "Tiempo (ms) : mediana %.2f | media %.2f | desv %.2f (CV %.1f%%) | min %.2f | max %.2f%n",
                 t.median(), t.mean(), t.stddev(), 100 * t.cv(), t.min(), t.max());
         System.out.printf(Locale.ROOT, "Throughput  : %.2f Mpx/s (mediana)%n",
@@ -147,7 +148,7 @@ public final class Main {
             CsvExporter.append(o.csv(), new CsvExporter.Config(
                     o.scene().getFileName().toString().replaceFirst("\\.scene$", ""),
                     o.width(), o.height(), o.maxDepth(), o.tileSize(), strategyName,
-                    o.threads(), o.effectiveChunk(), o.warmup(), o.reps()), r);
+                    o.threads(), o.effectiveChunk(), o.warmup(), o.reps(), o.cooldownMs()), r);
             System.out.println("CSV         : " + o.csv().toAbsolutePath().normalize());
         }
         return ok;
