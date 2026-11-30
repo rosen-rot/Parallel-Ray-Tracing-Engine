@@ -41,6 +41,63 @@ class CliOptionsTest {
     }
 
     @Test
+    void renderStrategyOptions() {
+        CliOptions seq = parse("render", "--scene", "a.scene");
+        assertEquals(CliOptions.Strategy.SEQUENTIAL, seq.strategy());
+        assertEquals(1, seq.threads());
+
+        CliOptions block = parse("render", "--scene", "a.scene", "--strategy", "static");
+        assertEquals(CliOptions.Strategy.STATIC, block.strategy());
+        assertEquals(7, block.threads(), "por defecto usa los procesadores disponibles");
+        assertEquals(CliOptions.NO_CHUNK, block.chunk());
+
+        CliOptions cyclic = parse("render", "--scene", "a.scene", "--strategy", "static", "--threads", "4", "--chunk", "8");
+        assertEquals(4, cyclic.threads());
+        assertEquals(8, cyclic.chunk());
+    }
+
+    @Test
+    void allStrategiesAndEffectiveChunks() {
+        assertEquals(0, parse("render", "--scene", "a", "--strategy", "static").effectiveChunk());
+        assertEquals(4, parse("render", "--scene", "a", "--strategy", "static", "--chunk", "4").effectiveChunk());
+        assertEquals(1, parse("render", "--scene", "a", "--strategy", "dynamic").effectiveChunk());
+        assertEquals(8, parse("render", "--scene", "a", "--strategy", "dynamic", "--chunk", "8").effectiveChunk());
+        assertEquals(1, parse("render", "--scene", "a", "--strategy", "guided").effectiveChunk());
+        assertEquals(CliOptions.Strategy.FORKJOIN, parse("render", "--scene", "a", "--strategy", "forkjoin").strategy());
+    }
+
+    @Test
+    void benchOptions() {
+        CliOptions b = parse("bench", "--scene", "a.scene", "--strategy", "dynamic", "--threads", "2",
+                "--warmup", "0", "--reps", "7", "--csv", "r.csv", "--verify");
+        assertEquals(CliOptions.Command.BENCH, b.command());
+        assertEquals(0, b.warmup());
+        assertEquals(7, b.reps());
+        assertEquals(Path.of("r.csv"), b.csv());
+        assertEquals(true, b.verify());
+        assertEquals(null, b.out(), "bench no escribe imagen");
+
+        CliOptions d = parse("bench", "--scene", "a.scene");
+        assertEquals(CliOptions.DEFAULT_WARMUP, d.warmup());
+        assertEquals(CliOptions.DEFAULT_REPS, d.reps());
+        assertEquals(false, d.verify());
+
+        assertThrows(IllegalArgumentException.class, () -> parse("bench", "--scene", "a", "--out", "x.png"));
+        assertThrows(IllegalArgumentException.class, () -> parse("render", "--scene", "a", "--reps", "3"));
+        assertThrows(IllegalArgumentException.class, () -> parse("render", "--scene", "a", "--verify"));
+        assertThrows(IllegalArgumentException.class, () -> parse("bench", "--scene", "a", "--reps", "0"));
+    }
+
+    @Test
+    void rejectsInvalidStrategyCombinations() {
+        assertThrows(IllegalArgumentException.class, () -> parse("render", "--scene", "a", "--strategy", "magic"));
+        assertThrows(IllegalArgumentException.class, () -> parse("render", "--scene", "a", "--threads", "4"));
+        assertThrows(IllegalArgumentException.class, () -> parse("render", "--scene", "a", "--chunk", "4"));
+        assertThrows(IllegalArgumentException.class,
+                () -> parse("render", "--scene", "a", "--strategy", "static", "--chunk", "0"));
+    }
+
+    @Test
     void rejectsInvalidInput() {
         assertThrows(IllegalArgumentException.class, () -> parse());
         assertThrows(IllegalArgumentException.class, () -> parse("foo"));

@@ -132,6 +132,18 @@ class RenderingTest {
     }
 
     @Test
+    void tileMapTintsEachTileWithItsOwnerColor() {
+        TileGrid grid = new TileGrid(8, 4, 4); // 2 tiles
+        ImageBuffer img = new ImageBuffer(8, 4);
+        ImageBuffer map = TileMap.render(img, grid, new int[] {0, 1}, 2);
+        Vec3[] palette = TileMap.palette(2);
+        // Píxel interior (no borde) del tile 1: 50 % imagen (negra) + 50 % color del worker 1.
+        assertColor(palette[1].scale(0.5), map.get(6, 2), 1e-6);
+        assertColor(palette[0].scale(0.5), map.get(2, 2), 1e-6);
+        assertTrue(!palette[0].equals(palette[1]));
+    }
+
+    @Test
     void schedulerRejectsMismatchedDimensions() {
         RayTracer rt = new RayTracer(scene(List.of(), List.of()), 0);
         assertThrows(IllegalArgumentException.class,

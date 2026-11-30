@@ -1,0 +1,117 @@
+# PRTE - escena desbalanceada
+# Generada de forma determinista (semilla 7). Cielo vacio (barato) en la parte superior; cumulo de esferas espejo con reflexiones multiples concentrado en la franja inferior (caro).
+
+camera  0 0 10   0 0 0   0 1 0   37
+background 0.50 0.65 0.90
+ambient    0.06 0.06 0.06
+
+material espejo  0.92 0.92 0.95  0.15 0.8 128 0.90
+material oro     0.95 0.75 0.30  0.30 0.9 96  0.80
+
+sphere  -6.418 -3.144 1.500   0.392   oro
+sphere  -5.643 -2.875 1.500   0.369   espejo
+sphere  -4.844 -2.895 1.500   0.343   espejo
+sphere  -4.007 -3.201 1.500   0.347   oro
+sphere  -3.208 -2.671 1.500   0.350   espejo
+sphere  -2.428 -2.811 1.500   0.416   espejo
+sphere  -1.592 -2.972 1.500   0.418   oro
+sphere  -0.845 -2.649 1.500   0.363   espejo
+sphere  -0.036 -3.168 1.500   0.365   espejo
+sphere  0.832 -3.123 1.500   0.387   oro
+sphere  1.614 -2.989 1.500   0.384   espejo
+sphere  2.356 -3.208 1.500   0.356   espejo
+sphere  3.218 -2.951 1.500   0.365   oro
+sphere  4.009 -2.933 1.500   0.364   espejo
+sphere  4.829 -2.761 1.500   0.360   espejo
+sphere  5.607 -2.882 1.500   0.410   oro
+sphere  6.423 -3.048 1.500   0.418   espejo
+sphere  -6.038 -2.707 0.600   0.401   espejo
+sphere  -5.235 -2.658 0.600   0.343   espejo
+sphere  -4.383 -2.465 0.600   0.386   oro
+sphere  -3.562 -2.780 0.600   0.396   espejo
+sphere  -2.791 -2.594 0.600   0.376   espejo
+sphere  -1.966 -2.339 0.600   0.378   oro
+sphere  -1.184 -2.958 0.600   0.396   espejo
+sphere  -0.385 -2.305 0.600   0.406   espejo
+sphere  0.378 -2.730 0.600   0.393   oro
+sphere  1.152 -2.677 0.600   0.353   espejo
+sphere  1.962 -2.959 0.600   0.401   espejo
+sphere  2.763 -2.827 0.600   0.371   oro
+sphere  3.637 -2.944 0.600   0.376   espejo
+sphere  4.405 -2.382 0.600   0.406   espejo
+sphere  5.236 -2.805 0.600   0.373   oro
+sphere  5.986 -2.381 0.600   0.417   espejo
+sphere  6.765 -2.877 0.600   0.359   espejo
+sphere  -6.427 -2.411 -0.300   0.387   espejo
+sphere  -5.624 -2.747 -0.300   0.374   oro
+sphere  -4.813 -2.354 -0.300   0.416   espejo
+sphere  -3.981 -2.389 -0.300   0.389   espejo
+sphere  -3.182 -2.712 -0.300   0.412   oro
+sphere  -2.372 -2.138 -0.300   0.404   espejo
+sphere  -1.611 -2.471 -0.300   0.348   espejo
+sphere  -0.787 -2.706 -0.300   0.345   oro
+sphere  -0.029 -2.636 -0.300   0.367   espejo
+sphere  0.755 -2.750 -0.300   0.352   espejo
+sphere  1.560 -2.495 -0.300   0.342   oro
+sphere  2.437 -2.320 -0.300   0.352   espejo
+sphere  3.175 -2.507 -0.300   0.369   espejo
+sphere  3.962 -2.156 -0.300   0.419   oro
+sphere  4.797 -2.411 -0.300   0.347   espejo
+sphere  5.560 -2.510 -0.300   0.361   espejo
+sphere  6.433 -2.637 -0.300   0.342   oro
+sphere  -5.955 -2.130 -1.200   0.352   oro
+sphere  -5.196 -2.481 -1.200   0.382   espejo
+sphere  -4.352 -1.896 -1.200   0.396   espejo
+sphere  -3.624 -2.243 -1.200   0.353   oro
+sphere  -2.773 -2.127 -1.200   0.402   espejo
+sphere  -2.017 -2.344 -1.200   0.405   espejo
+sphere  -1.152 -1.903 -1.200   0.404   oro
+sphere  -0.368 -1.982 -1.200   0.358   espejo
+sphere  0.402 -2.251 -1.200   0.342   espejo
+sphere  1.153 -2.304 -1.200   0.361   oro
+sphere  2.019 -1.830 -1.200   0.376   espejo
+sphere  2.844 -1.808 -1.200   0.416   espejo
+sphere  3.586 -2.346 -1.200   0.358   oro
+sphere  4.370 -2.357 -1.200   0.390   espejo
+sphere  5.240 -1.912 -1.200   0.378   espejo
+sphere  6.015 -1.940 -1.200   0.347   oro
+sphere  6.816 -1.863 -1.200   0.403   espejo
+sphere  -6.375 -1.915 -2.100   0.354   espejo
+sphere  -5.571 -2.017 -2.100   0.404   espejo
+sphere  -4.753 -1.973 -2.100   0.372   oro
+sphere  -3.955 -1.743 -2.100   0.354   espejo
+sphere  -3.237 -2.144 -2.100   0.412   espejo
+sphere  -2.369 -2.148 -2.100   0.406   oro
+sphere  -1.552 -1.790 -2.100   0.368   espejo
+sphere  -0.795 -2.158 -2.100   0.341   espejo
+sphere  0.047 -1.795 -2.100   0.382   oro
+sphere  0.843 -1.946 -2.100   0.410   espejo
+sphere  1.633 -2.102 -2.100   0.360   espejo
+sphere  2.379 -2.082 -2.100   0.387   oro
+sphere  3.176 -1.957 -2.100   0.350   espejo
+sphere  4.041 -2.002 -2.100   0.377   espejo
+sphere  4.808 -1.617 -2.100   0.374   oro
+sphere  5.642 -1.899 -2.100   0.383   espejo
+sphere  6.402 -2.237 -2.100   0.375   espejo
+sphere  -6.032 -1.997 -3.000   0.404   espejo
+sphere  -5.233 -1.669 -3.000   0.398   oro
+sphere  -4.394 -1.772 -3.000   0.381   espejo
+sphere  -3.594 -1.451 -3.000   0.348   espejo
+sphere  -2.794 -1.826 -3.000   0.362   oro
+sphere  -1.973 -1.645 -3.000   0.385   espejo
+sphere  -1.174 -1.361 -3.000   0.375   espejo
+sphere  -0.389 -1.646 -3.000   0.381   oro
+sphere  0.419 -1.683 -3.000   0.383   espejo
+sphere  1.198 -1.341 -3.000   0.396   espejo
+sphere  2.038 -1.340 -3.000   0.361   oro
+sphere  2.806 -1.340 -3.000   0.407   espejo
+sphere  3.564 -1.915 -3.000   0.375   espejo
+sphere  4.357 -1.832 -3.000   0.346   oro
+sphere  5.217 -1.451 -3.000   0.412   espejo
+sphere  5.965 -1.499 -3.000   0.393   espejo
+sphere  6.764 -1.382 -3.000   0.417   oro
+
+light   4 6 12    0.45 0.45 0.45
+light  -6 2 8     0.30 0.30 0.35
+light   0 -8 6    0.25 0.25 0.25
+light   8 -2 4    0.25 0.25 0.25

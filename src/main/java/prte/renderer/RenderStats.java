@@ -11,6 +11,16 @@ public final class RenderStats {
     private long primaryRays;
     private long shadowRays;
     private long reflectionRays;
+    private long busyNanos;
+
+    /** Tiempo durante el cual el worker estuvo renderizando (lo registra el planificador). */
+    public void addBusyNanos(long nanos) {
+        busyNanos += nanos;
+    }
+
+    public long busyNanos() {
+        return busyNanos;
+    }
 
     void addTile(int pixelCount) {
         tiles++;
@@ -36,6 +46,7 @@ public final class RenderStats {
         primaryRays += other.primaryRays;
         shadowRays += other.shadowRays;
         reflectionRays += other.reflectionRays;
+        busyNanos += other.busyNanos;
     }
 
     public long tiles() {

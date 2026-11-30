@@ -1,0 +1,98 @@
+# PRTE - escena balanceada
+# Generada de forma determinista (semilla -). Rejilla uniforme de 12x7 esferas iguales delante de un muro: costo por tile similar en toda la imagen.
+
+camera  0 0 10   0 0 0   0 1 0   37
+background 0.10 0.10 0.12
+ambient    0.06 0.06 0.06
+
+material muro    0.70 0.70 0.75  0.9 0.0 1   0.0
+material bola    0.80 0.45 0.20  0.8 0.5 48  0.35
+
+sphere  0 0 -1006   1000   muro
+sphere  -5.500 -3.000 0.000   0.45   bola
+sphere  -4.500 -3.000 0.000   0.45   bola
+sphere  -3.500 -3.000 0.000   0.45   bola
+sphere  -2.500 -3.000 0.000   0.45   bola
+sphere  -1.500 -3.000 0.000   0.45   bola
+sphere  -0.500 -3.000 0.000   0.45   bola
+sphere  0.500 -3.000 0.000   0.45   bola
+sphere  1.500 -3.000 0.000   0.45   bola
+sphere  2.500 -3.000 0.000   0.45   bola
+sphere  3.500 -3.000 0.000   0.45   bola
+sphere  4.500 -3.000 0.000   0.45   bola
+sphere  5.500 -3.000 0.000   0.45   bola
+sphere  -5.500 -2.000 0.000   0.45   bola
+sphere  -4.500 -2.000 0.000   0.45   bola
+sphere  -3.500 -2.000 0.000   0.45   bola
+sphere  -2.500 -2.000 0.000   0.45   bola
+sphere  -1.500 -2.000 0.000   0.45   bola
+sphere  -0.500 -2.000 0.000   0.45   bola
+sphere  0.500 -2.000 0.000   0.45   bola
+sphere  1.500 -2.000 0.000   0.45   bola
+sphere  2.500 -2.000 0.000   0.45   bola
+sphere  3.500 -2.000 0.000   0.45   bola
+sphere  4.500 -2.000 0.000   0.45   bola
+sphere  5.500 -2.000 0.000   0.45   bola
+sphere  -5.500 -1.000 0.000   0.45   bola
+sphere  -4.500 -1.000 0.000   0.45   bola
+sphere  -3.500 -1.000 0.000   0.45   bola
+sphere  -2.500 -1.000 0.000   0.45   bola
+sphere  -1.500 -1.000 0.000   0.45   bola
+sphere  -0.500 -1.000 0.000   0.45   bola
+sphere  0.500 -1.000 0.000   0.45   bola
+sphere  1.500 -1.000 0.000   0.45   bola
+sphere  2.500 -1.000 0.000   0.45   bola
+sphere  3.500 -1.000 0.000   0.45   bola
+sphere  4.500 -1.000 0.000   0.45   bola
+sphere  5.500 -1.000 0.000   0.45   bola
+sphere  -5.500 0.000 0.000   0.45   bola
+sphere  -4.500 0.000 0.000   0.45   bola
+sphere  -3.500 0.000 0.000   0.45   bola
+sphere  -2.500 0.000 0.000   0.45   bola
+sphere  -1.500 0.000 0.000   0.45   bola
+sphere  -0.500 0.000 0.000   0.45   bola
+sphere  0.500 0.000 0.000   0.45   bola
+sphere  1.500 0.000 0.000   0.45   bola
+sphere  2.500 0.000 0.000   0.45   bola
+sphere  3.500 0.000 0.000   0.45   bola
+sphere  4.500 0.000 0.000   0.45   bola
+sphere  5.500 0.000 0.000   0.45   bola
+sphere  -5.500 1.000 0.000   0.45   bola
+sphere  -4.500 1.000 0.000   0.45   bola
+sphere  -3.500 1.000 0.000   0.45   bola
+sphere  -2.500 1.000 0.000   0.45   bola
+sphere  -1.500 1.000 0.000   0.45   bola
+sphere  -0.500 1.000 0.000   0.45   bola
+sphere  0.500 1.000 0.000   0.45   bola
+sphere  1.500 1.000 0.000   0.45   bola
+sphere  2.500 1.000 0.000   0.45   bola
+sphere  3.500 1.000 0.000   0.45   bola
+sphere  4.500 1.000 0.000   0.45   bola
+sphere  5.500 1.000 0.000   0.45   bola
+sphere  -5.500 2.000 0.000   0.45   bola
+sphere  -4.500 2.000 0.000   0.45   bola
+sphere  -3.500 2.000 0.000   0.45   bola
+sphere  -2.500 2.000 0.000   0.45   bola
+sphere  -1.500 2.000 0.000   0.45   bola
+sphere  -0.500 2.000 0.000   0.45   bola
+sphere  0.500 2.000 0.000   0.45   bola
+sphere  1.500 2.000 0.000   0.45   bola
+sphere  2.500 2.000 0.000   0.45   bola
+sphere  3.500 2.000 0.000   0.45   bola
+sphere  4.500 2.000 0.000   0.45   bola
+sphere  5.500 2.000 0.000   0.45   bola
+sphere  -5.500 3.000 0.000   0.45   bola
+sphere  -4.500 3.000 0.000   0.45   bola
+sphere  -3.500 3.000 0.000   0.45   bola
+sphere  -2.500 3.000 0.000   0.45   bola
+sphere  -1.500 3.000 0.000   0.45   bola
+sphere  -0.500 3.000 0.000   0.45   bola
+sphere  0.500 3.000 0.000   0.45   bola
+sphere  1.500 3.000 0.000   0.45   bola
+sphere  2.500 3.000 0.000   0.45   bola
+sphere  3.500 3.000 0.000   0.45   bola
+sphere  4.500 3.000 0.000   0.45   bola
+sphere  5.500 3.000 0.000   0.45   bola
+
+light   6 8 12    0.75 0.75 0.75
+light  -8 -4 10   0.35 0.35 0.40
