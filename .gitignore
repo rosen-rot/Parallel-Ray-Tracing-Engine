@@ -1,0 +1,25 @@
+# Maven
+target/
+
+# Resultados generados (imágenes y benchmarks se regeneran)
+output/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Configuración local de Claude Code
+.claude/settings.local.json
