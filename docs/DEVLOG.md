@@ -27,6 +27,13 @@ que el código lo explicaba un solo integrante. La portada ya estaba completa en
 - **Hallazgo:** `--strategy sequential --threads 8` es rechazado por la CLI ("--threads no aplica a
   la estrategia sequential"); el guion lo advierte.
 
+**Guion completo (`docs/GUION_COMPLETO.pdf`, 29 págs.):** una página por diapositiva (render de la
+versión publicada del mazo + qué decir + recuadro conceptual), recorrido del código con los
+fragmentos reales numerados y explicados línea a línea, anexo de código para preguntas
+(secuencial, guided, desbalance, benchmark, hilos por defecto) y respuestas rápidas. En el guion
+corto se corrigió la referencia del test: la comparación principal está en
+`ParallelConsistencyTest.java:122`, no en la 105.
+
 ---
 
 ## 2026-11-30 — Fases 2 a 7 completadas
