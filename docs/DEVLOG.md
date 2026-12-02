@@ -4,6 +4,31 @@ Bitácora cronológica. Las entradas más recientes van primero.
 
 ---
 
+## 2026-12-02 — Ajustes de la defensa tras la revisión de un compañero
+
+**Contexto:** la revisión señaló que la demo en vivo no comparaba secuencial con paralelo, no
+mostraba que el programa se ajusta al equipo, que la diapositiva 2 decía "6 rebotes" (son 5) y
+que el código lo explicaba un solo integrante. La portada ya estaba completa en el mazo publicado
+(la revisión se hizo sobre una exportación .pptx anterior).
+
+**Realizado:**
+- `docs/PRESENTATION.md` y `docs/GUION_PRESENTACION.pdf`: la demo empieza con `prte env` y agrega
+  `bench --strategy sequential` para calcular el speedup; instrucciones para el equipo del
+  profesor (Java 21, `.jar` precompilado + `scenes/`, `--threads` según `env`); el recorrido del
+  código se reparte entre Carlos y Débora; tiempos del guion reajustados.
+- Diapositivas: "5 rebotes" en la 2; la 7 pasa a "Cuatro pasos" (env + secuencial).
+- `AGENTS.md` (copia de este documento para otros agentes) y el PDF del guion pasan a Git.
+
+**Ensayo de los pasos nuevos (unbalanced, 1280×720, 8 hilos):**
+- `env` → 16 procesadores; prueba de pool con 16 hilos distintos.
+- sequential: mediana 497 y 502 ms (dos corridas); static: 161 ms, desbalance 2,16; dynamic:
+  86 ms, desbalance 1,00 → speedup ≈ 3,1× y ≈ 5,8×. Los 3 workers inferiores en static: 77 % de
+  los rayos. Coherente con la matriz (488 ms secuencial).
+- **Hallazgo:** `--strategy sequential --threads 8` es rechazado por la CLI ("--threads no aplica a
+  la estrategia sequential"); el guion lo advierte.
+
+---
+
 ## 2026-11-30 — Fases 2 a 7 completadas
 
 Commits: `8cd163b` (Fases 2–4), `b57afbe` (Fase 5), `21e4826` (Fase 6) y el cierre de la Fase 7.

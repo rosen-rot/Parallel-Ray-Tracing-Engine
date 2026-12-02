@@ -13,18 +13,34 @@ mvn clean package            # o: mvn clean verify (incluye los 127 tests, ~10 s
 - Equipo conectado a la corriente y con las aplicaciones pesadas cerradas.
 - Abrir con anticipación los gráficos: `docs/results/speedup.png`, `imbalance.png` y
   `chunk_sweep.png`.
-- El guion completo se ensayó el 2026-11-30: los comandos tardan ~6 s en total.
+- El guion completo se ensayó el 2026-11-30 y los pasos nuevos (`env` y `sequential`) el
+  2026-12-02: los comandos tardan ~10 s en total.
 - Alias para abreviar: `J="java -jar target/prte-0.1.0-SNAPSHOT.jar"`.
 
-## 1. Guion (≈ 4 min 30 s)
+**Si la demo corre en el equipo del profesor:**
+- Necesita **Java 21** (`java -version`); el `.jar` se compila con `release 21` y no arranca en
+  versiones anteriores. Maven no hace falta si se lleva el `.jar` ya compilado.
+- Llevar en un pendrive `target/prte-0.1.0-SNAPSHOT.jar` junto con la carpeta `scenes/`
+  (los comandos usan rutas relativas `scenes/...` y escriben en `output/images/`).
+- Ejecutar primero `$J env` y usar como `--threads` el número de "Procesadores (JVM)" si es
+  menor que 8. Las cifras de esta guía son de nuestro portátil (16 lógicos) y en otro equipo
+  serán distintas: lo que se defiende es la diferencia entre estrategias.
+
+**Reparto del código:** el profesor evalúa a cada integrante, así que **los dos** deben poder
+explicar cualquier archivo del recorrido. En el guion, Carlos explica `RayTracer`,
+`PoolScheduler` y `StaticScheduler`, y Débora `DynamicScheduler`, `ForkJoinScheduler` y
+`ParallelConsistencyTest`. Ensayarlo también al revés.
+
+## 1. Guion (≈ 5 min)
 
 | Tiempo | Qué se muestra | Comando / material |
 |---|---|---|
 | 0:00–0:30 | Problema y pregunta de investigación. Idea clave: los píxeles son independientes, pero su **costo no es uniforme** | Diapositiva |
-| 0:30–1:15 | El motor funciona: render secuencial y render paralelo idéntico | `$J render --scene scenes/basic.scene --width 1280 --height 720` y `$J bench --scene scenes/basic.scene --strategy static --threads 8 --reps 3 --verify` → "Verificacion: OK" |
-| 1:15–2:30 | **Desbalance visible.** Escena `unbalanced` con estática por bloques: 3 workers hacen la mayor parte de los rayos. Con dinámica, el trabajo se reparte | `$J render --scene scenes/unbalanced.scene --width 1280 --height 720 --strategy static --threads 8 --tilemap output/images/u_static.png` y luego `--strategy dynamic ... --tilemap output/images/u_dynamic.png`. Mostrar la tabla "Por worker" y ambos mapas |
-| 2:30–3:15 | Medición correcta: calentamiento + repeticiones + mediana | `$J bench --scene scenes/unbalanced.scene --width 1280 --height 720 --strategy static --threads 8` frente a `--strategy dynamic` (comparar mediana y desbalance) |
-| 3:15–4:30 | Resultados de la matriz completa y conclusiones | `speedup.png`, `imbalance.png`, `chunk_sweep.png` + sección 2 |
+| 0:30–0:45 | **El programa se adapta al equipo:** detecta los procesadores disponibles y, si no se indica `--threads`, usa ese número | `$J env` → "Procesadores (JVM): 16" y la prueba de pool con 16 hilos distintos |
+| 0:45–1:30 | El motor funciona: render secuencial y render paralelo idéntico | `$J render --scene scenes/basic.scene --width 1280 --height 720` y `$J bench --scene scenes/basic.scene --strategy static --threads 8 --reps 3 --verify` → "Verificacion: OK" |
+| 1:30–2:30 | **Desbalance visible.** Escena `unbalanced` con estática por bloques: 3 workers hacen la mayor parte de los rayos. Con dinámica, el trabajo se reparte | `$J render --scene scenes/unbalanced.scene --width 1280 --height 720 --strategy static --threads 8 --tilemap output/images/u_static.png` y luego `--strategy dynamic ... --tilemap output/images/u_dynamic.png`. Mostrar la tabla "Por worker" y ambos mapas |
+| 2:30–3:30 | **Secuencial frente a paralelo**, medido con calentamiento + repeticiones + mediana. Calcular el speedup en voz alta: secuencial / paralelo | `$J bench --scene scenes/unbalanced.scene --width 1280 --height 720 --strategy sequential` (**sin** `--threads`: el programa lo rechaza para `sequential`), luego `--strategy static --threads 8` y `--strategy dynamic --threads 8` |
+| 3:30–5:00 | Resultados de la matriz completa y conclusiones | `speedup.png`, `imbalance.png`, `chunk_sweep.png` + sección 2 |
 
 ## 2. Mensajes clave (respaldados por EXPERIMENTS.md)
 
@@ -45,12 +61,14 @@ mvn clean package            # o: mvn clean verify (incluye los 127 tests, ~10 s
    todos los núcleos. Se investigó (GC, safepoints, JIT y heap quedaron descartados), se
    documentó, y los resultados se declaran como rendimiento de ráfaga.
 
-Cifras de la demo en vivo (unbalanced, 1280×720, 8 hilos; ensayo del 2026-11-30):
-- **static:** mediana 151 ms, desbalance 2,18; los 3 workers de la franja inferior hacen el 77 %
-  de los rayos.
-- **dynamic:** mediana 88 ms, desbalance 1,00.
+Cifras de la demo en vivo (unbalanced, 1280×720, 8 hilos; ensayos del 2026-11-30 y 2026-12-02):
+- **sequential:** mediana 488 ms en la matriz (497–502 ms en el ensayo del 2026-12-02).
+- **static:** mediana 151–161 ms, desbalance 2,16–2,18; los 3 workers de la franja inferior
+  hacen el 77 % de los rayos. Speedup ≈ 3,1–3,2×.
+- **dynamic:** mediana 86–88 ms, desbalance 1,00. Speedup ≈ 5,5–5,8×.
 
-Pueden variar ligeramente en cada ejecución.
+Pueden variar ligeramente en cada ejecución: anotar las cifras del último ensayo antes de
+presentar.
 
 ## 3. Preguntas técnicas previsibles
 

@@ -3,7 +3,7 @@
 Memoria operativa del proyecto: reglas, arquitectura vigente y estado actual.
 No es una bitácora (ver `docs/DEVLOG.md`). Mantener compacto.
 
-- Última actualización: 2026-11-30
+- Última actualización: 2026-12-02
 - Estado: Fases 0–7 completadas; listo para la defensa
 
 ---
@@ -120,7 +120,8 @@ ARCHITECTURE si aplica → este archivo.
 - [x] Estrategias: sequential, static (bloques / cíclico), dynamic, guided, forkjoin.
 - [x] Métricas por worker (tiempo ocupado, rayos, dueño de cada tile), desbalance y `--tilemap`.
 - [x] Benchmark (`bench`, `scripts/run_benchmarks.py`) y experimentos E1–E4 → `docs/EXPERIMENTS.md`.
-- [x] Demo ensayada (`docs/PRESENTATION.md`); build desde un clon limpio verificado.
+- [x] Demo ensayada (`docs/PRESENTATION.md`, guion en PDF); build desde un clon limpio verificado.
+- [x] Ajustes tras revisión (2026-12-02): demo con `env` y secuencial vs. paralelo; código repartido entre ambos integrantes.
 
 **Entorno:** JDK 21.0.13 (Microsoft); Maven 3.9.16 en `%USERPROFILE%	oolspache-maven-3.9.16`
 (D-017); Python 3.12 con matplotlib. CPU i7-13620H híbrida (6 P + 4 E, 16 lógicos).
