@@ -23,3 +23,6 @@ Thumbs.db
 
 # Configuración local de Claude Code
 .claude/settings.local.json
+
+# Copia local del proyecto (no versionar)
+/Tarea 4 B/
